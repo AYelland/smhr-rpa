@@ -354,32 +354,32 @@ class RVTab(QtWidgets.QWidget):
         grid_layout = QtWidgets.QGridLayout()
         rv_settings_vbox.addLayout(grid_layout)
         rv_summary_rows = [
-            ("Radial Velocity",                 "rv_measured",  "km/s"),
-            ("Radial velocity uncertainty",     "rv_uncertainty", "km/s"),
-            ("Heliocentric correction",         "heliocentric_correction", "km/s"),
-            ("Barycentric velocity correction", "barycentric_correction", "km/s"),
+            ("Measured/topocentric RV", "rv_measured", "km/s"),
+            ("RV uncertainty (~1\u03C3 of CCF)", "rv_uncertainty", "km/s"),
+            ("Geocentric RV", "geocentric_rv", "km/s"),
+            ("Heliocentric RV", "heliocentric_rv", "km/s"),
+            ("Barycentric RV", "barycentric_rv", "km/s"),
         ]
         self.rv_summary_labels = {}
 
         for row, (desc, key, units) in enumerate(rv_summary_rows):
+
             desc_label = QtWidgets.QLabel(desc, self)
-            grid_layout.addWidget(desc_label, row, 0, 1, 1,
-                                alignment=QtCore.Qt.AlignLeft)
+            grid_layout.addWidget(desc_label, row, 0, 1, 1, alignment=QtCore.Qt.AlignLeft)
 
             value_label = QtWidgets.QLabel(self)
             value_label.setFont(QtGui.QFontDatabase.systemFont(QtGui.QFontDatabase.FixedFont))
             self._set_rv_summary_value(value_label, np.nan)  # placeholder on init
-            grid_layout.addWidget(value_label, row, 1, 1, 1,
-                                alignment=QtCore.Qt.AlignRight)
+            grid_layout.addWidget(value_label, row, 1, 1, 1, alignment=QtCore.Qt.AlignRight)
             self.rv_summary_labels[key] = value_label  # <-- store reference
 
             units_label = QtWidgets.QLabel(units, self)
-            grid_layout.addWidget(units_label, row, 2, 1, 1,
-                                alignment=QtCore.Qt.AlignLeft)
+            grid_layout.addWidget(units_label, row, 2, 1, 1,alignment=QtCore.Qt.AlignLeft)
 
         # Add a spacer after the big button.
         rv_settings_vbox.addItem(QtWidgets.QSpacerItem(
-            20, 40, QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Expanding))
+            20, 40, QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Expanding
+        ))
 
         rv_tab_layout.addLayout(rv_settings_vbox)
 
@@ -468,11 +468,14 @@ class RVTab(QtWidgets.QWidget):
         return None
 
 
-    def _set_rv_summary_value(self, label, value):
+    def _set_rv_summary_value(self, label, value, correction=None):
         if value is None or (isinstance(value, float) and np.isnan(value)):
             label.setText("—")
         else:
-            label.setText("{0:+.2f}".format(float(value)))
+            text = "{0:+.2f}".format(float(value))
+            if correction is not None and np.isfinite(correction):
+                text += " ({0:+.2f})".format(float(correction))
+            label.setText(text)
 
     def _update_rv_summary(self, rv_dict):
         """
@@ -484,9 +487,14 @@ class RVTab(QtWidgets.QWidget):
         self._set_rv_summary_value(
             self.rv_summary_labels["rv_uncertainty"], rv_dict.get("rv_uncertainty", np.nan))
         self._set_rv_summary_value(
-            self.rv_summary_labels["heliocentric_correction"], rv_dict.get("heliocentric_correction", np.nan))
+            self.rv_summary_labels["geocentric_rv"], rv_dict.get("geocentric_rv", np.nan),
+            rv_dict.get("geocentric_correction", np.nan))
         self._set_rv_summary_value(
-            self.rv_summary_labels["barycentric_correction"], rv_dict.get("barycentric_correction", np.nan))
+            self.rv_summary_labels["heliocentric_rv"], rv_dict.get("heliocentric_rv", np.nan),
+            rv_dict.get("heliocentric_correction", np.nan))
+        self._set_rv_summary_value(
+            self.rv_summary_labels["barycentric_rv"], rv_dict.get("barycentric_rv", np.nan),
+            rv_dict.get("barycentric_correction", np.nan))
 
         self.rv_applied.setText(
             "{0:+.1f}".format(float(rv_dict.get("rv_measured", np.nan))))

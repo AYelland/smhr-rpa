@@ -24,12 +24,16 @@ Other stuff that will need to be in there, but for which nomenclature and data s
   - **Measurements and related information that was not explicitly inputted**
   - `rv_applied`: The radial velocity that was actually applied
   - `rv_measured`: The last radial velocity that was measured (all other items like the `CCF`, etc will refer to this measurement)
-  - `rv_uncertainty`: The uncertainty in the measured radial velocity.
+  - `rv_uncertainty`: The approximate CCF-derived uncertainty in the measured radial velocity.
+  - `geocentric_correction`: The observatory rotational (diurnal) correction.
+  - `geocentric_rv`: `rv_measured` plus `geocentric_correction`.
+  - `heliocentric_correction`: The heliocentric correction calculated based on header information.
+  - `heliocentric_rv`: `rv_measured` plus `heliocentric_correction`.
+  - `barycentric_correction`: The barycentric correction calculated based on header information.
+  - `barycentric_rv`: `rv_measured` plus `barycentric_correction`.
   - `order_index`: The zero-th indexed order used for RV determination by CCF
   - `normalized_order`: Normalized echelle order used to measure radial velocity.
   - `ccf`: The CCF.
-  - `heliocentric_correction`: The heliocentric correction calculated based on header information.
-  - `barycentric_correction`: The barycentric correction calculated based on header information.
   - **Input settings**
   - `template_spectrum`: The `Spectrum1D` object used to perform the cross-correlation.
   - `wavelength_region`: The (start, end) region used for CCF.

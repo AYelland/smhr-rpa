@@ -164,7 +164,7 @@ def cross_correlate(observed_spectrum, template_spectrum, dispersion_range=None,
     f, g, h = wl_points
     rv = c * (1 - g/f)
 
-    # Create a CCF spectrum.
+    # Create a CCF (cross-correlation function) spectrum.
     ccf = np.array([fft_x * (rv/p1[0]), fft_y])
 
     # Calculate uncertainty

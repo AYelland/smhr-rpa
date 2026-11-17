@@ -808,8 +808,9 @@ class Session(BaseSession):
 
         # E. Holmbeck added "shift_tellurics"
         try:
-            v_helio, v_bary, shift_tellurics = specutils.motions.corrections_from_headers(\
-                overlap_order.metadata)
+            v_helio, v_bary, shift_tellurics, v_geocentric = \
+                specutils.motions.corrections_from_headers(
+                    overlap_order.metadata, include_geocentric=True)
         except Exception as e:
             # TODO not raising an exception for testing purposes, but may want to
             #logger.exception(
@@ -817,12 +818,14 @@ class Session(BaseSession):
             logger.error(
                 "Exception in calculating heliocentric and barycentric motions")
             logger.error(e)
-            v_helio, v_bary, shift_tellurics = (np.nan, np.nan, True)
+            v_helio, v_bary, v_geocentric, shift_tellurics = \
+                (np.nan, np.nan, np.nan, True)
 
         else:
             try:
                 v_helio = v_helio.to("km/s").value
                 v_bary = v_bary.to("km/s").value
+                v_geocentric = v_geocentric.to("km/s").value
             except:
                 pass
                 
@@ -836,6 +839,10 @@ class Session(BaseSession):
             "ccf": ccf,
             "heliocentric_correction": v_helio,
             "barycentric_correction": v_bary,
+            "geocentric_correction": v_geocentric,
+            "geocentric_rv": rv + v_geocentric,
+            "heliocentric_rv": rv + v_helio,
+            "barycentric_rv": rv + v_bary,
             # E. Holmbeck added this
             "shift_tellurics": shift_tellurics,
 

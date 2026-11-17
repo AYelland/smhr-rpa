@@ -255,7 +255,8 @@ def celestial_velocities(dje):
 # class.
 
 
-def corrections(lon, lat, alt, ra, dec, mjd, bcv_shift=None):
+def corrections(lon, lat, alt, ra, dec, mjd, bcv_shift=None,
+    return_components=False):
     """
     Calculate the heliocentric radial velocity corrections for an astronomical 
     source.
@@ -303,6 +304,9 @@ def corrections(lon, lat, alt, ra, dec, mjd, bcv_shift=None):
         A two-length tuple containing the barycentric velocity correction and
         the heliocentric velocity correction. Both velocity corrections are
         given as :class:`~astropy.units.Quantity` objects.
+
+        If ``return_components`` is true, a third value containing the
+        geocentric correction is returned.
     """
 
     if not isinstance(lon, coord.Longitude):
@@ -386,10 +390,12 @@ def corrections(lon, lat, alt, ra, dec, mjd, bcv_shift=None):
     # [TODO] it may be useful to return other components of velocity or extra
     # information about the transforms (e.g., gmst, ut, lmst, dlat, lat, vbar,
     # vhel, etc)
+    if return_components:
+        return (vbar_correction, vhel_correction, vdiurnal)
     return (vbar_correction, vhel_correction)
 
 
-def corrections_from_headers(headers):
+def corrections_from_headers(headers, include_geocentric=False):
     """
     Calculate heliocentric and barycentric velocity corrections based on
     information available in the image headers.
@@ -512,8 +518,18 @@ def corrections_from_headers(headers):
             logging.warn("Couldn't find VHELIO but found DOPCOR.")
             shift_tellurics = False
         except:
-            v_bary, v_helio = corrections(
-                long_obs, lat_obs, alt_obs, ra, dec, mjd)
+            corrections_result = corrections(
+                long_obs, lat_obs, alt_obs, ra, dec, mjd,
+                return_components=include_geocentric)
+            if include_geocentric:
+                v_bary, v_helio, v_geocentric = corrections_result
+                return v_helio, v_bary, True, v_geocentric
+            v_bary, v_helio = corrections_result
             return v_helio, v_bary, True
     # ---------------------------------------------------------------------
+    if include_geocentric:
+        _, _, v_geocentric = corrections(
+            long_obs, lat_obs, alt_obs, ra, dec, mjd,
+            bcv_shift=bcv_shift, return_components=True)
+        return vhelio, bcv_shift, True, v_geocentric
     return vhelio, bcv_shift, True
