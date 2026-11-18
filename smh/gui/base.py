@@ -372,7 +372,7 @@ class SMHSpecDisplay(mpl.MPLWidget):
         return None
         
     def key_press_zoom(self, event):
-        if event.key not in "1234": return None
+        if event.key not in "123456": return None
         if self.session is None: return None
         ylim = self.session.setting(
             ["zoom_shortcuts", int(event.key)],

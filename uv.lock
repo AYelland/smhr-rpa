@@ -748,7 +748,7 @@ wheels = [
 [[package]]
 name = "smh"
 version = "0.2"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "astropy" },
     { name = "exception" },

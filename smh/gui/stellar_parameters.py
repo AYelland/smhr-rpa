@@ -381,6 +381,9 @@ class StellarParametersTab(QtWidgets.QWidget):
         logger.info("Setting [alpha/Fe]=0.4 to solve")
         self.update_stellar_parameter_session()
         self.parent.session.optimize_stellar_parameters()
+        # The solver updates the Session, so refresh the input fields before
+        # derive-abundance processing can copy them back from the GUI.
+        self.update_stellar_parameter_labels()
         ## refresh everything
         self.measure_abundances()
         # self.new_session_loaded()
@@ -397,6 +400,9 @@ class StellarParametersTab(QtWidgets.QWidget):
             self.params_to_optimize,
             use_FeII=self.toggle_feII.isChecked()
         )
+        # The solver updates the Session, so refresh the input fields before
+        # derive-abundance processing can copy them back from the GUI.
+        self.update_stellar_parameter_labels()
         #self.parent.session.metadata["stellar_parameters"]
         ## refresh everything
         # E. Holmbeck added 'new_session' again; trying to fix update problem
