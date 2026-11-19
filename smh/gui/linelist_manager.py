@@ -97,11 +97,13 @@ class TransitionsDialog(QtWidgets.QDialog):
         # Import from raw line lists
         self.btn_add_profile_list = QtWidgets.QPushButton(self)
         self.btn_add_profile_list.setText("Add EQW List")
+        self.btn_add_profile_list.setToolTip("Add an equivalent-width line list.")
         self.btn_add_profile_list.clicked.connect(self.add_profile_list)
         hbox.addWidget(self.btn_add_profile_list)
         
         self.btn_add_synth_list = QtWidgets.QPushButton(self)
         self.btn_add_synth_list.setText("Add Synth List")
+        self.btn_add_synth_list.setToolTip("Add a synthetic-spectrum line list.")
         self.btn_add_synth_list.clicked.connect(self.add_synth_list)
         hbox.addWidget(self.btn_add_synth_list)
         
@@ -111,11 +113,13 @@ class TransitionsDialog(QtWidgets.QDialog):
         # Import and export pickled spectral models
         self.btn_import_spec_models = QtWidgets.QPushButton(self)
         self.btn_import_spec_models.setText("Import Spectral Models")
+        self.btn_import_spec_models.setToolTip("Import spectral models from a saved file.")
         self.btn_import_spec_models.clicked.connect(self.import_spectral_model_states)
         hbox.addWidget(self.btn_import_spec_models)
 
         self.btn_export_spec_models = QtWidgets.QPushButton(self)
         self.btn_export_spec_models.setText("Export Spectral Models")
+        self.btn_export_spec_models.setToolTip("Export the current spectral models to a file.")
         self.btn_export_spec_models.clicked.connect(self.export_spectral_model_states)
         hbox.addWidget(self.btn_export_spec_models)
         
@@ -125,6 +129,7 @@ class TransitionsDialog(QtWidgets.QDialog):
         # Import a master line list
         self.btn_import_master_list = QtWidgets.QPushButton(self)
         self.btn_import_master_list.setText("Import Master List")
+        self.btn_import_master_list.setToolTip("Import a master transition line list.")
         self.btn_import_master_list.clicked.connect(self.import_master_list)
         hbox.addWidget(self.btn_import_master_list)
         
@@ -133,6 +138,7 @@ class TransitionsDialog(QtWidgets.QDialog):
 
         self.btn_ok = QtWidgets.QPushButton(self)
         self.btn_ok.setText("OK")
+        self.btn_ok.setToolTip("Close the transition manager.")
         self.btn_ok.setFocus()
         self.btn_ok.clicked.connect(self.close)
         hbox.addWidget(self.btn_ok)

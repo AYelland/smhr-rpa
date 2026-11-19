@@ -45,6 +45,7 @@ def _add_save_button(
     default_name: str
 ):
     button = QtWidgets.QPushButton("Save Plot...", dialog)
+    button.setToolTip("Save the displayed plot to an image file.")
     button.clicked.connect(
         lambda: _save_figure(dialog, figure_widget.figure, default_name)
     )

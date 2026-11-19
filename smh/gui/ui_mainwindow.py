@@ -198,6 +198,31 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
 
         return True
 
+    def report_stage(self, task, message, timeout=0):
+        """Report a high-level operation stage in the status bar and log."""
+        stage = "{}: {}".format(task, message)
+        logger.info(stage)
+        self.statusbar.showMessage(stage, timeout)
+        QtWidgets.QApplication.processEvents()
+        return None
+
+    def begin_operation(self, task, message):
+        """Begin a synchronous GUI operation and show its starting stage."""
+        self.report_stage(task, message)
+        QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
+        return None
+
+    def end_operation(self, task, message=None, timeout=5000):
+        """Finish a synchronous GUI operation and restore normal interaction."""
+        while QtWidgets.QApplication.overrideCursor() is not None:
+            QtWidgets.QApplication.restoreOverrideCursor()
+        if message is not None:
+            self.report_stage(task, message, timeout)
+        else:
+            self.statusbar.showMessage(self._default_statusbar_message)
+            QtWidgets.QApplication.processEvents()
+        return None
+
     def closeEvent(self, event):
         """
         Check to see if the user wants to save their session before closing.

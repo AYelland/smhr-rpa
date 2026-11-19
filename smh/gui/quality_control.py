@@ -288,12 +288,14 @@ class QualityControlDialog(QtWidgets.QDialog):
 
         self.btn_apply = QtWidgets.QPushButton(self)
         self.btn_apply.setText("Apply")
+        self.btn_apply.setToolTip("Apply the quality-control limits.")
         self.btn_apply.setDefault(True)
         self.btn_apply.clicked.connect(self.apply)
         hbox.addWidget(self.btn_apply)
 
         self.btn_cancel = QtWidgets.QPushButton(self)
         self.btn_cancel.setText("Cancel")
+        self.btn_cancel.setToolTip("Close without applying changes.")
         self.btn_cancel.clicked.connect(self.close)
         hbox.addWidget(self.btn_cancel)
 

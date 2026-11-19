@@ -179,6 +179,11 @@ class StellarParametersTab(QtWidgets.QWidget):
         """
         if self.parent.session is None or not self._check_for_spectral_models():
             return None
+        managing_operation = not getattr(self, "_operation_in_progress", False)
+        if managing_operation:
+            self.parent.begin_operation(
+                "Abundance measurement", "Checking spectral models"
+            )
         # If no acceptable measurements, fit all
         for model in self.parent.session.spectral_models:
             if model.use_for_stellar_parameter_inference and "fitted_result" in model.metadata:
@@ -210,6 +215,10 @@ class StellarParametersTab(QtWidgets.QWidget):
         self.update_stellar_parameter_state_table()
         self.update_stellar_parameter_labels()
         self.refresh_plots()
+        if managing_operation:
+            self.parent.end_operation(
+                "Abundance measurement", "Abundance measurement completed"
+            )
                 
         return None
     
@@ -347,8 +356,14 @@ class StellarParametersTab(QtWidgets.QWidget):
             proxy_index = self.measurement_view.selectionModel().selectedIndexes()[-1]
         except IndexError:
             return (None, None, None) if full_output else None
-        index = self.measurement_model.mapToSource(proxy_index).row()
-        model = self.parent.session.metadata["spectral_models"][index]
+        source_index = self.measurement_model.mapToSource(proxy_index)
+        if not source_index.isValid():
+            return (None, None, None) if full_output else None
+        index = source_index.row()
+        spectral_models = self.parent.session.metadata.get("spectral_models", [])
+        if not 0 <= index < len(spectral_models):
+            return (None, None, None) if full_output else None
+        model = spectral_models[index]
         return (model, proxy_index, index) if full_output else model
 
     def options(self):
@@ -377,15 +392,34 @@ class StellarParametersTab(QtWidgets.QWidget):
         """ Solve the stellar parameters. """
         if self.parent.session is None or not self._check_for_spectral_models():
             return None
-        ## use current state as initial guess
-        logger.info("Setting [alpha/Fe]=0.4 to solve")
-        self.update_stellar_parameter_session()
-        self.parent.session.optimize_stellar_parameters()
-        # The solver updates the Session, so refresh the input fields before
-        # derive-abundance processing can copy them back from the GUI.
-        self.update_stellar_parameter_labels()
-        ## refresh everything
-        self.measure_abundances()
+        self.parent.begin_operation(
+            "Stellar parameters", "Preparing stellar-parameter optimization"
+        )
+        self._operation_in_progress = True
+        try:
+            ## use current state as initial guess
+            logger.info("Setting [alpha/Fe]=0.4 to solve")
+            self.update_stellar_parameter_session()
+            self.parent.report_stage(
+                "Stellar parameters", "Running stellar-parameter optimization"
+            )
+            self.parent.session.optimize_stellar_parameters()
+            # The solver updates the Session, so refresh the input fields before
+            # derive-abundance processing can copy them back from the GUI.
+            self.update_stellar_parameter_labels()
+            ## refresh everything
+            self.measure_abundances()
+            self.parent.end_operation(
+                "Stellar parameters", "Stellar-parameter optimization completed"
+            )
+        except Exception as exc:
+            logger.exception("Stellar-parameter optimization failed")
+            self.parent.end_operation(
+                "Stellar parameters",
+                "Stellar-parameter optimization failed: {}".format(exc)
+            )
+        finally:
+            self._operation_in_progress = False
         # self.new_session_loaded()
 	
 	# E. Holmbeck added this function
@@ -393,21 +427,40 @@ class StellarParametersTab(QtWidgets.QWidget):
         """ Solve the stellar parameters. """
         if self.parent.session is None or not self._check_for_spectral_models():
             return None
-        ## use current state as initial guess
-        logger.info("Setting [alpha/Fe]=0.4 to solve")
-        self.update_stellar_parameter_session()
-        self.parent.session.optimize_feh(
-            self.params_to_optimize,
-            use_FeII=self.toggle_feII.isChecked()
+        self.parent.begin_operation(
+            "Stellar parameters", "Preparing [Fe/H] optimization"
         )
-        # The solver updates the Session, so refresh the input fields before
-        # derive-abundance processing can copy them back from the GUI.
-        self.update_stellar_parameter_labels()
-        #self.parent.session.metadata["stellar_parameters"]
-        ## refresh everything
-        # E. Holmbeck added 'new_session' again; trying to fix update problem
-        # self.new_session_loaded()
-        self.measure_abundances()
+        self._operation_in_progress = True
+        try:
+            ## use current state as initial guess
+            logger.info("Setting [alpha/Fe]=0.4 to solve")
+            self.update_stellar_parameter_session()
+            self.parent.report_stage(
+                "Stellar parameters", "Running selected-parameter optimization"
+            )
+            self.parent.session.optimize_feh(
+                self.params_to_optimize,
+                use_FeII=self.toggle_feII.isChecked()
+            )
+            # The solver updates the Session, so refresh the input fields before
+            # derive-abundance processing can copy them back from the GUI.
+            self.update_stellar_parameter_labels()
+            #self.parent.session.metadata["stellar_parameters"]
+            ## refresh everything
+            # E. Holmbeck added 'new_session' again; trying to fix update problem
+            # self.new_session_loaded()
+            self.measure_abundances()
+            self.parent.end_operation(
+                "Stellar parameters", "Selected-parameter optimization completed"
+            )
+        except Exception as exc:
+            logger.exception("Selected-parameter optimization failed")
+            self.parent.end_operation(
+                "Stellar parameters",
+                "Selected-parameter optimization failed: {}".format(exc)
+            )
+        finally:
+            self._operation_in_progress = False
         # self.new_session_loaded()
 
     def _add_error_labels(self, grid_layout, row, index):
@@ -468,6 +521,7 @@ class StellarParametersTab(QtWidgets.QWidget):
 
         # Col 1: Add feI/feII toggle switch (E. Holmbeck)
         self.toggle_feII = MySwitch()
+        self.toggle_feII.setToolTip("Toggle between Fe I and Fe II lines in the parameter analysis.")
         self.toggle_feII.setChecked(True)
         grid_layout.addWidget(
             self.toggle_feII, 0, 0, 1, 2,
@@ -560,16 +614,23 @@ class StellarParametersTab(QtWidgets.QWidget):
         self.btn_measure.setDefault(True)
         
         self.btn_measure.setText("Derive abundances")
+        self.btn_measure.setToolTip(
+            "Derive abundances from the acceptable lines and update the abundance table."
+        )
         self.btn_measure.clicked.connect(self.measure_abundances)
         hbox.addWidget(self.btn_measure)
         
         self.btn_options = QtWidgets.QPushButton(self)
         self.btn_options.setText("Options...")
+        self.btn_options.setToolTip("Configure the abundance measurement options.")
         self.btn_options.clicked.connect(self.options)
         hbox.addWidget(self.btn_options)
         
         self.btn_solve = QtWidgets.QPushButton(self)
         self.btn_solve.setText("Solve")
+        self.btn_solve.setToolTip(
+            "Solve for the stellar parameters by minimizing the slopes of Fe I/II abundances of excitation potential and reduced equivalent width, and the difference between Fe I and Fe II abundances."
+        )
         #self.btn_solve.clicked.connect(self.solve_parameters)
         # E. Holmbeck edited this button.
         # TODO: just overwrite/rename the function
@@ -670,10 +731,12 @@ class StellarParametersTab(QtWidgets.QWidget):
         hbox = QtWidgets.QHBoxLayout()
         self.btn_quality_control = QtWidgets.QPushButton(self)
         self.btn_quality_control.setText("Quality control...")
+        self.btn_quality_control.setToolTip("Configure quality-control limits for spectral lines.")
         self.btn_quality_control.clicked.connect(self.quality_control)
         
         self.btn_sperrors = QtWidgets.QPushButton(self)
         self.btn_sperrors.setText("Stellar Parameter Uncertainties...")
+        self.btn_sperrors.setToolTip("Calculate uncertainties in the stellar parameters.")
         self.btn_sperrors.clicked.connect(self.sperrors_dialog)
         
         hbox.addItem(QtWidgets.QSpacerItem(40, 20, QtWidgets.QSizePolicy.MinimumExpanding,
@@ -956,10 +1019,12 @@ class StellarParameterUncertaintiesDialog(QtWidgets.QDialog):
         hbox = QtWidgets.QHBoxLayout()
         self.btn_staterr = QtWidgets.QPushButton(self)
         self.btn_staterr.setText("Calculate Stat Err")
+        self.btn_staterr.setToolTip("Calculate statistical errors for the stellar parameters.")
         self.btn_staterr.clicked.connect(self.calc_stat_err)
         hbox.addWidget(self.btn_staterr)
         self.btn_exit = QtWidgets.QPushButton(self)
         self.btn_exit.setText("Save to Session and Exit")
+        self.btn_exit.setToolTip("Save the stellar-parameter results to the session and close.")
         self.btn_exit.setDefault(True)
         self.btn_exit.clicked.connect(self.save_and_exit)
         hbox.addWidget(self.btn_exit)

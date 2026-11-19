@@ -179,6 +179,8 @@ def equilibrium_state(transitions, columns=("expot", "rew"), group_by="species",
 
 
 def fit_line(x, y, yerr=None):
+    x = np.asarray(x)
+    y = np.asarray(y)
     finite = np.isfinite(x) & np.isfinite(y)
     if finite.sum()==0:
         return np.nan, np.nan, np.nan, np.nan, np.nan, 0
@@ -187,32 +189,44 @@ def fit_line(x, y, yerr=None):
     if len(x)==0:
         return np.nan, np.nan, np.nan, np.nan, np.nan, 0
     
-    # E. Holmbeck added
-    if yerr is None or (np.size(yerr) == 0) or np.all(np.isnan(np.asarray(yerr, dtype=float))):
-        yerr = None
-    if yerr is not None:
-        # E. Holmbeck tried it by hand, but failed.
-        yerr = np.array(yerr[finite], dtype=float)
+    yerr_array = np.asarray(yerr, dtype=float) if yerr is not None else None
+    if yerr_array is not None:
+        yerr_array = np.ravel(yerr_array)
+        if yerr_array.size == 1:
+            yerr_array = np.full(len(x), yerr_array[0])
+        elif yerr_array.size == finite.size:
+            yerr_array = yerr_array[finite]
+        elif yerr_array.size != len(x):
+            yerr_array = None
+    if yerr_array is not None:
+        yerr_array = yerr_array if np.all(np.isfinite(yerr_array) & (yerr_array > 0)) else None
+
+    if yerr_array is not None:
+        yerr = yerr_array
         xbar = np.mean(x)
         n = float(len(x))
         
         if len(set(x))>1:
-            ((m,b_bar), pcov) = optimize.curve_fit(lambda x,m,b: m*x + b, x-xbar, y, sigma=yerr)
-            m_stderr = pcov[0,0]
-            b = b_bar - m*xbar
+            try:
+                ((m,b_bar), pcov) = optimize.curve_fit(
+                    lambda x,m,b: m*x + b, x-xbar, y, sigma=yerr,
+                    absolute_sigma=False)
+                m_stderr = pcov[0,0]
+                b = b_bar - m*xbar
+            except (TypeError, ValueError, RuntimeError, np.linalg.LinAlgError):
+                yerr = None
         else:
             m = 0.0
             m_stderr = 0.0
-            b = None
+            b = float(np.average(y, weights=np.power(yerr, -2)))
         
-        weights = np.power(yerr,-2)
-        ymean = np.average(y, weights=weights)
-        if b is None: b = ymean
-        yvar = np.sqrt(np.average(np.power(y-ymean,2), weights=weights))
-        # Added average measurement uncertainty; TODO: CHECK THIS
-        weighted_uncertainty = np.sqrt(1.0/sum(weights))
-        total_yuncertainty = np.sqrt(weighted_uncertainty**2 + yvar**2)
-        return m, b, ymean, total_yuncertainty, m_stderr, n
+        if yerr is not None:
+            weights = np.power(yerr,-2)
+            ymean = np.average(y, weights=weights)
+            yvar = np.sqrt(np.average(np.power(y-ymean,2), weights=weights))
+            weighted_uncertainty = np.sqrt(1.0/sum(weights))
+            total_yuncertainty = np.sqrt(weighted_uncertainty**2 + yvar**2)
+            return m, b, ymean, total_yuncertainty, m_stderr, n
         '''
         #raise NotImplementedError("Does not fit with error bars yet")
         ybar = np.mean(y)

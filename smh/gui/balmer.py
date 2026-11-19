@@ -318,6 +318,9 @@ class BalmerLineFittingDialog(QtWidgets.QDialog):
         hbox = QtWidgets.QHBoxLayout()
         self.p1_save_settings_as_default = QtWidgets.QPushButton(self)
         self.p1_save_settings_as_default.setText("Save settings as default")
+        self.p1_save_settings_as_default.setToolTip(
+            "Save the Balmer-line fitting settings as the default."
+        )
         self.p1_save_settings_as_default.setFocusPolicy(QtCore.Qt.NoFocus)
         if self.session is None:
             self.p1_save_settings_as_default.setEnabled(False)
@@ -328,6 +331,7 @@ class BalmerLineFittingDialog(QtWidgets.QDialog):
 
         self.p1_sample_posterior = QtWidgets.QPushButton(self)
         self.p1_sample_posterior.setText("Sample posterior")
+        self.p1_sample_posterior.setToolTip("Sample the posterior distribution of the Balmer-line model.")
         self.p1_sample_posterior.setFocusPolicy(QtCore.Qt.NoFocus)
         hbox.addWidget(self.p1_sample_posterior)
         
@@ -390,9 +394,16 @@ class BalmerLineFittingDialog(QtWidgets.QDialog):
 
         self.p3_progressbar.setRange(1, total)
         self.p3_progressbar.setValue(completed)
+        self.parent.report_stage(
+            "Balmer fitting",
+            "Sampling posterior {} of {}".format(completed, total)
+        )
         if completed == total:
             self.show_pane(2)
             self.populate_widgets_in_pane4()
+            self.parent.end_operation(
+                "Balmer fitting", "Balmer posterior sampling completed"
+            )
 
         return None
 
@@ -479,6 +490,7 @@ class BalmerLineFittingDialog(QtWidgets.QDialog):
         self.p4_btn_save_to_session = QtWidgets.QPushButton(self)
         self.p4_btn_save_to_session.setFocusPolicy(QtCore.Qt.NoFocus)
         self.p4_btn_save_to_session.setText("Save result to session")
+        self.p4_btn_save_to_session.setToolTip("Save the Balmer-line fitting result to the session.")
         hbox.addWidget(self.p4_btn_save_to_session)
 
         hbox.addItem(QtWidgets.QSpacerItem(
@@ -487,6 +499,7 @@ class BalmerLineFittingDialog(QtWidgets.QDialog):
         # Close.
         self.p4_btn_close = QtWidgets.QPushButton(self)
         self.p4_btn_close.setText("Close")
+        self.p4_btn_close.setToolTip("Close the Balmer-line fitting window.")
         hbox.addWidget(self.p4_btn_close)
 
         p4_layout.addLayout(hbox)
@@ -669,7 +682,9 @@ class BalmerLineFittingDialog(QtWidgets.QDialog):
             bounds=self.metadata["bounds"])
 
         self.show_pane(1)
-        
+        self.parent.begin_operation(
+            "Balmer fitting", "Preparing Balmer-line posterior sampling"
+        )
         self.worker.start()
 
         return None

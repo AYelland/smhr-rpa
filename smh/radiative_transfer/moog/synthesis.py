@@ -115,13 +115,19 @@ def synthesize(photosphere, transitions, abundances=None, isotopes=None,
             fp.write(contents)
 
         # Execute MOOG in the TWD.
+        logger.info("Starting MOOGSILENT synthesis: {}".format(moog_in))
         code, out, err = utils.moogsilent(moog_in, **kwargs)
+        logger.info("MOOGSILENT synthesis returned code {}".format(code))
 
         # Returned normally?
         assert code == 0 # HACK # TODO
 
         # Parse the output.
+        logger.info("Parsing MOOGSILENT synthesis summary: {}".format(
+            kwds["summary_out"]
+        ))
         spectra = _parse_synth_summary(kwds["summary_out"])
+        logger.info("Parsed {} synthesis spectrum/spectra".format(len(spectra)))
 
         # TODO: Check for physically unrealistic intensity jumps due to the 
         # value of opacity_contribution being too low.
@@ -189,8 +195,20 @@ def _parse_synth_summary(summary_out_path):
         The path of the summary output file produced by MOOG.
     """
 
-    with open(summary_out_path, "r") as fp:
-        summary = fp.readlines()
+    try:
+        with open(summary_out_path, "r") as fp:
+            summary = fp.readlines()
+    except OSError as exc:
+        raise ValueError(
+            "could not read MOOG synthesis summary '{}': {}".format(
+                summary_out_path, exc
+            )
+        ) from exc
+
+    if not summary:
+        raise ValueError(
+            "MOOG synthesis summary is empty: {}".format(summary_out_path)
+        )
 
     # There could be multiple spectra in this output file, each separated by 
     # headers. Scan to find the headers, then extract the information.
@@ -202,6 +220,13 @@ def _parse_synth_summary(summary_out_path):
     for i, start in enumerate(partition_indices[:-1]):
         end = partition_indices[i + 1]
         spectra.append(_parse_single_spectrum(summary[start:end]))
+
+    if not spectra:
+        raise ValueError(
+            "MOOG synthesis summary contained no spectra: {}".format(
+                summary_out_path
+            )
+        )
 
     return spectra
 

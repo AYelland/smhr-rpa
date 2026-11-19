@@ -401,9 +401,10 @@ class SpectralModelsFilterProxyModel(QtCore.QSortFilterProxyModel):
         # TODO is this necessary every time?
         #self.reindex()
 
-        return self.createIndex(
-            np.where(self.lookup_indices == data_index.row())[0],
-            data_index.column())
+        matches = np.where(self.lookup_indices == data_index.row())[0]
+        if matches.size == 0:
+            return QtCore.QModelIndex()
+        return self.createIndex(int(matches[0]), data_index.column())
 
 
     def mapToSource(self, proxy_index):
@@ -421,7 +422,10 @@ class SpectralModelsFilterProxyModel(QtCore.QSortFilterProxyModel):
         #self.reindex()
 
         try:
-            return self.createIndex(self.lookup_indices[proxy_index.row()],
+            row = proxy_index.row()
+            if not 0 <= row < len(self.lookup_indices):
+                return QtCore.QModelIndex()
+            return self.createIndex(int(self.lookup_indices[row]),
                 proxy_index.column())
             
         except AttributeError:

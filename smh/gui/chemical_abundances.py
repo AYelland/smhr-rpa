@@ -224,9 +224,13 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         )
         self.btn_fit_all = QtWidgets.QPushButton(self)
         self.btn_fit_all.setText("Fit all acceptable EW")
+        self.btn_fit_all.setToolTip("Fit all acceptable equivalent-width measurements.")
         self.btn_fit_all.setSizePolicy(sp)
         self.btn_measure_all = QtWidgets.QPushButton(self)
         self.btn_measure_all.setText("Abundances from EW")
+        self.btn_measure_all.setToolTip(
+            "Calculate abundances and update the abundance table from the measured equivalent widths."
+        )
         self.btn_measure_all.setSizePolicy(sp)
         hbox.addWidget(self.btn_fit_all)
         hbox.addWidget(self.btn_measure_all)
@@ -437,10 +441,12 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         ### Bottom row: each button spans two columns
         self.btn_clear_masks = QtWidgets.QPushButton(self.tab_profile)
         self.btn_clear_masks.setText("Clear Masks")
+        self.btn_clear_masks.setToolTip("Clear the masks applied to the selected profile and re-fit the model.")
         grid.addWidget(self.btn_clear_masks, 6, 0, 1, 2)
 
         self.btn_fit_one = QtWidgets.QPushButton(self.tab_profile)
-        self.btn_fit_one.setText("Fit One")
+        self.btn_fit_one.setText("Fit Model")
+        self.btn_fit_one.setToolTip("Fit the model to the selected profile.")
         grid.addWidget(self.btn_fit_one, 6, 2, 1, 2)
 
         ### Finish Profile Tab
@@ -539,6 +545,9 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         # Button Row: 1
         self.btn_synthesize = QtWidgets.QPushButton(self.tab_synthesis)
         self.btn_synthesize.setText("Synthesize")
+        self.btn_synthesize.setToolTip(
+            "Synthesize the selected model with the current parameters and abundances."
+        )
         vbox_rhs.addWidget(self.btn_synthesize)
 
         # Button Row: 2
@@ -554,6 +563,9 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
 
         self.btn_find_upper_limit = QtWidgets.QPushButton(self.tab_synthesis)
         self.btn_find_upper_limit.setText("Calc. Upper Limit:")
+        self.btn_find_upper_limit.setToolTip(
+            "Calculate an abundance upper limit for the selected profile."
+        )
         self.btn_find_upper_limit.setFont(_QFONT)
         grid.addWidget(self.btn_find_upper_limit, 0, 2)
         vbox_rhs.addLayout(grid)
@@ -577,11 +589,15 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         hbox = QtWidgets.QHBoxLayout()
         self.btn_update_abund_table = QtWidgets.QPushButton(self.tab_synthesis)
         self.btn_update_abund_table.setText("Update Ab. Table")
+        self.btn_update_abund_table.setToolTip(
+            "Update the abundance table to account for other element contributions to the profile."
+        )
         #vbox_rhs.addWidget(self.btn_update_abund_table)
         hbox.addWidget(self.btn_update_abund_table)
 
         self.btn_fit_synth = QtWidgets.QPushButton(self.tab_synthesis)
         self.btn_fit_synth.setText("Fit Model")
+        self.btn_fit_synth.setToolTip("Fit the selected synthetic spectrum model.")
         #vbox_rhs.addWidget(self.btn_fit_synth)
         hbox.addWidget(self.btn_fit_synth)
 
@@ -591,22 +607,28 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         hbox = QtWidgets.QHBoxLayout()
         self.btn_fit_all_synth = QtWidgets.QPushButton(self.tab_synthesis)
         self.btn_fit_all_synth.setText("Re-Synth. All")
+        self.btn_fit_all_synth.setToolTip("Re-synthesize all synthetic spectrum models.")
         hbox.addWidget(self.btn_fit_all_synth)
 
         self.btn_fit_remaining_synth = QtWidgets.QPushButton(self.tab_synthesis)
         self.btn_fit_remaining_synth.setText("Synth. Remaining")
+        self.btn_fit_remaining_synth.setToolTip(
+            "Synthesize all remaining unacceptable synthetic-spectrum lines across all elements."
+        )
         hbox.addWidget(self.btn_fit_remaining_synth)
 
         vbox_rhs.addLayout(hbox)
 
         # Button Row: 5
         hbox = QtWidgets.QHBoxLayout()
-        self.btn_clear_masks_2 = QtWidgets.QPushButton(self.tab_synthesis)
-        self.btn_clear_masks_2.setText("Clear Masks")
-        hbox.addWidget(self.btn_clear_masks_2)
+        self.btn_reset_synth = QtWidgets.QPushButton(self.tab_synthesis)
+        self.btn_reset_synth.setText("Reset Synth.")
+        self.btn_reset_synth.setToolTip("Clear the masks applied and reset the synthesis of the selected profile.")
+        hbox.addWidget(self.btn_reset_synth)
 
         self.btn_export_synth = QtWidgets.QPushButton(self.tab_synthesis)
         self.btn_export_synth.setText("Export Synth.")
+        self.btn_export_synth.setToolTip("Export the synthetic spectra fits and associated data for the selected profile.")
         hbox.addWidget(self.btn_export_synth)
 
         vbox_rhs.addLayout(hbox)
@@ -634,184 +656,128 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         for signal_obj, method in self._synth_signals:
             signal_obj.disconnect(method)
     def _connect_profile_signals(self):
-        self.edit_view_window.textChanged.connect(
-            self.update_edit_view_window)
-        self.edit_fit_window.textChanged.connect(
-            self.update_edit_fit_window)
-        self.edit_fit_window.returnPressed.connect(
-            self.fit_one)
-        self.checkbox_continuum.stateChanged.connect(
-            self.clicked_checkbox_continuum)
-        self.checkbox_continuum.stateChanged.connect(
-            self.fit_one)
-        self.combo_continuum.currentIndexChanged.connect(
-            self.update_continuum_order)
-        self.combo_continuum.currentIndexChanged.connect(
-            self.fit_one)
-        self.checkbox_vrad_tolerance.stateChanged.connect(
-            self.clicked_checkbox_vrad_tolerance)
-        self.checkbox_vrad_tolerance.stateChanged.connect(
-            self.fit_one)
-        self.edit_vrad_tolerance.textChanged.connect(
-            self.update_vrad_tolerance)
-        self.edit_vrad_tolerance.returnPressed.connect(
-            self.fit_one)
-        self.combo_profile.currentIndexChanged.connect(
-            self.update_combo_profile)
-        self.combo_profile.currentIndexChanged.connect(
-            self.fit_one)
-        self.edit_detection_sigma.textChanged.connect(
-            self.update_detection_sigma)
-        self.edit_detection_sigma.returnPressed.connect(
-            self.fit_one)
-        self.edit_detection_pixels.textChanged.connect(
-            self.update_detection_pixels)
-        self.edit_detection_pixels.returnPressed.connect(
-            self.fit_one)
-        self.checkbox_use_central_weighting.stateChanged.connect(
-            self.clicked_checkbox_use_central_weighting)
-        self.checkbox_use_central_weighting.stateChanged.connect(
-            self.fit_one)
-        self.checkbox_use_antimasks.stateChanged.connect(
-            self.clicked_checkbox_use_antimasks)
-        self.checkbox_wavelength_tolerance.stateChanged.connect(
-            self.clicked_checkbox_wavelength_tolerance)
-        self.checkbox_wavelength_tolerance.stateChanged.connect(
-            self.fit_one)
-        self.edit_wavelength_tolerance.textChanged.connect(
-            self.update_wavelength_tolerance)
-        self.edit_wavelength_tolerance.returnPressed.connect(
-            self.fit_one)
-        self.checkbox_upper_limit.stateChanged.connect(
-            self.clicked_checkbox_upper_limit)
-        self.btn_fit_one.clicked.connect(
-            self.fit_one)
-        self.btn_clear_masks.clicked.connect(
-            self.clicked_btn_clear_masks)
+        self.edit_view_window.textChanged.connect(self.update_edit_view_window)
+        self.edit_fit_window.textChanged.connect(self.update_edit_fit_window)
+        self.edit_fit_window.returnPressed.connect(self.fit_one)
+        self.checkbox_continuum.stateChanged.connect(self.clicked_checkbox_continuum)
+        self.checkbox_continuum.stateChanged.connect(self.fit_one)
+        self.combo_continuum.currentIndexChanged.connect(self.update_continuum_order)
+        self.combo_continuum.currentIndexChanged.connect(self.fit_one)
+        self.checkbox_vrad_tolerance.stateChanged.connect(self.clicked_checkbox_vrad_tolerance)
+        self.checkbox_vrad_tolerance.stateChanged.connect(self.fit_one)
+        self.edit_vrad_tolerance.textChanged.connect(self.update_vrad_tolerance)
+        self.edit_vrad_tolerance.returnPressed.connect(self.fit_one)
+        self.combo_profile.currentIndexChanged.connect(self.update_combo_profile)
+        self.combo_profile.currentIndexChanged.connect(self.fit_one)
+        self.edit_detection_sigma.textChanged.connect(self.update_detection_sigma)
+        self.edit_detection_sigma.returnPressed.connect(self.fit_one)
+        self.edit_detection_pixels.textChanged.connect(self.update_detection_pixels)
+        self.edit_detection_pixels.returnPressed.connect(self.fit_one)
+        self.checkbox_use_central_weighting.stateChanged.connect(self.clicked_checkbox_use_central_weighting)
+        self.checkbox_use_central_weighting.stateChanged.connect(self.fit_one)
+        self.checkbox_use_antimasks.stateChanged.connect(self.clicked_checkbox_use_antimasks)
+        self.checkbox_wavelength_tolerance.stateChanged.connect(self.clicked_checkbox_wavelength_tolerance)
+        self.checkbox_wavelength_tolerance.stateChanged.connect(self.fit_one)
+        self.edit_wavelength_tolerance.textChanged.connect(self.update_wavelength_tolerance)
+        self.edit_wavelength_tolerance.returnPressed.connect(self.fit_one)
+        self.checkbox_upper_limit.stateChanged.connect(self.clicked_checkbox_upper_limit)
+        self.btn_fit_one.clicked.connect(self.fit_one)
+        self.btn_reset_synth.clicked.connect(self.clicked_btn_reset_synth)
+        self.btn_clear_masks.clicked.connect(self.clicked_btn_clear_masks)
         self._profile_signals = [
-            (self.edit_view_window.textChanged,self.update_edit_view_window),
-            (self.edit_fit_window.textChanged,self.update_edit_fit_window),
-            (self.edit_fit_window.returnPressed,self.fit_one),
-            (self.checkbox_continuum.stateChanged,self.clicked_checkbox_continuum),
-            (self.checkbox_continuum.stateChanged,self.fit_one),
-            (self.combo_continuum.currentIndexChanged,self.update_continuum_order),
-            (self.combo_continuum.currentIndexChanged,self.fit_one),
-            (self.checkbox_vrad_tolerance.stateChanged,self.clicked_checkbox_vrad_tolerance),
-            (self.checkbox_vrad_tolerance.stateChanged,self.fit_one),
-            (self.edit_vrad_tolerance.textChanged,self.update_vrad_tolerance),
-            (self.edit_vrad_tolerance.returnPressed,self.fit_one),
-            (self.combo_profile.currentIndexChanged,self.update_combo_profile),
-            (self.combo_profile.currentIndexChanged,self.fit_one),
-            (self.edit_detection_sigma.textChanged,self.update_detection_sigma),
-            (self.edit_detection_sigma.returnPressed,self.fit_one),
-            (self.edit_detection_pixels.textChanged,self.update_detection_pixels),
-            (self.edit_detection_pixels.returnPressed,self.fit_one),
-            (self.checkbox_use_central_weighting.stateChanged,self.clicked_checkbox_use_central_weighting),
-            (self.checkbox_use_central_weighting.stateChanged,self.fit_one),
-            (self.checkbox_use_antimasks.stateChanged,self.clicked_checkbox_use_antimasks),
-            (self.checkbox_wavelength_tolerance.stateChanged,self.clicked_checkbox_wavelength_tolerance),
-            (self.checkbox_wavelength_tolerance.stateChanged,self.fit_one),
-            (self.edit_wavelength_tolerance.textChanged,self.update_wavelength_tolerance),
-            (self.edit_wavelength_tolerance.returnPressed,self.fit_one),
-            (self.checkbox_upper_limit.stateChanged,self.clicked_checkbox_upper_limit),
-            (self.btn_fit_one.clicked,self.fit_one),
-            (self.btn_clear_masks.clicked,self.clicked_btn_clear_masks)
-            ]
+            (self.edit_view_window.textChanged, self.update_edit_view_window),
+            (self.edit_fit_window.textChanged, self.update_edit_fit_window),
+            (self.edit_fit_window.returnPressed, self.fit_one),
+            (self.checkbox_continuum.stateChanged, self.clicked_checkbox_continuum),
+            (self.checkbox_continuum.stateChanged, self.fit_one),
+            (self.combo_continuum.currentIndexChanged, self.update_continuum_order),
+            (self.combo_continuum.currentIndexChanged, self.fit_one),
+            (self.checkbox_vrad_tolerance.stateChanged, self.clicked_checkbox_vrad_tolerance),
+            (self.checkbox_vrad_tolerance.stateChanged, self.fit_one),
+            (self.edit_vrad_tolerance.textChanged, self.update_vrad_tolerance),
+            (self.edit_vrad_tolerance.returnPressed, self.fit_one),
+            (self.combo_profile.currentIndexChanged, self.update_combo_profile),
+            (self.combo_profile.currentIndexChanged, self.fit_one),
+            (self.edit_detection_sigma.textChanged, self.update_detection_sigma),
+            (self.edit_detection_sigma.returnPressed, self.fit_one),
+            (self.edit_detection_pixels.textChanged, self.update_detection_pixels),
+            (self.edit_detection_pixels.returnPressed, self.fit_one),
+            (self.checkbox_use_central_weighting.stateChanged, self.clicked_checkbox_use_central_weighting),
+            (self.checkbox_use_central_weighting.stateChanged, self.fit_one),
+            (self.checkbox_use_antimasks.stateChanged, self.clicked_checkbox_use_antimasks),
+            (self.checkbox_wavelength_tolerance.stateChanged, self.clicked_checkbox_wavelength_tolerance),
+            (self.checkbox_wavelength_tolerance.stateChanged, self.fit_one),
+            (self.edit_wavelength_tolerance.textChanged, self.update_wavelength_tolerance),
+            (self.edit_wavelength_tolerance.returnPressed, self.fit_one),
+            (self.checkbox_upper_limit.stateChanged, self.clicked_checkbox_upper_limit),
+            (self.btn_fit_one.clicked, self.fit_one),
+            (self.btn_clear_masks.clicked, self.clicked_btn_clear_masks),
+            (self.btn_reset_synth.clicked, self.clicked_btn_reset_synth)
+        ]
 
         #self.synthDefaultAction = self.fit_one
 
-        self.edit_view_window_2.textChanged.connect(
-            self.update_edit_view_window_2)
-        self.edit_fit_window_2.textChanged.connect(
-            self.update_edit_fit_window_2)
-        self.checkbox_continuum_2.stateChanged.connect(
-            self.clicked_checkbox_continuum_2)
-        #self.checkbox_continuum_2.stateChanged.connect(
-        #    self.synthDefaultAction)
-        self.combo_continuum_2.currentIndexChanged.connect(
-            self.update_continuum_order_2)
-        #self.combo_continuum_2.currentIndexChanged.connect(
-        #    self.synthDefaultAction)
-        self.edit_manual_continuum.textChanged.connect(
-            self.update_edit_manual_continuum)
-        #self.edit_manual_continuum.returnPressed.connect(
-        #    self.synthDefaultAction)
-        self.checkbox_vrad_tolerance_2.stateChanged.connect(
-            self.clicked_checkbox_vrad_tolerance_2)
-        #self.checkbox_vrad_tolerance_2.stateChanged.connect(
-        #    self.synthDefaultAction)
-        self.edit_vrad_tolerance_2.textChanged.connect(
-            self.update_vrad_tolerance_2)
-        #self.edit_vrad_tolerance_2.returnPressed.connect(
-        #    self.synthDefaultAction)
-        self.edit_manual_rv.textChanged.connect(
-            self.update_manual_rv)
-        #self.edit_manual_rv.returnPressed.connect(
-        #    self.synthDefaultAction)
-        self.checkbox_model_smoothing.stateChanged.connect(
-            self.clicked_checkbox_model_smoothing)
-        #self.checkbox_model_smoothing.stateChanged.connect(
-        #    self.synthDefaultAction)
-        self.edit_manual_smoothing.textChanged.connect(
-            self.update_manual_smoothing)
-        #self.edit_manual_smoothing.returnPressed.connect(
-        #    self.synthDefaultAction)
-        self.edit_initial_abundance_bound.textChanged.connect(
-            self.update_initial_abundance_bound)
-        #self.edit_initial_abundance_bound.returnPressed.connect(
-        #    self.synthDefaultAction)
-        self.btn_synthesize.clicked.connect(
-            self.synthesize_current_model)
-        self.checkbox_upper_limit_2.stateChanged.connect(
-            self.clicked_checkbox_upper_limit_2)
-        self.btn_find_upper_limit.clicked.connect(
-            self.clicked_btn_find_upper_limit)
-        self.btn_fit_synth.clicked.connect(
-            self.fit_one)
-        self.btn_update_abund_table.clicked.connect(
-            self.clicked_btn_update_abund_table)
-        self.btn_clear_masks_2.clicked.connect(
-            self.clicked_btn_clear_masks)
-        self.btn_export_synth.clicked.connect(
-            self.clicked_export_synthesis)
-        
-        self.btn_fit_all_synth.clicked.connect(
-            self.clicked_fit_all_synth)
-
-        self.btn_fit_remaining_synth.clicked.connect(
-            self.clicked_fit_remaining_synth)
+        self.edit_view_window_2.textChanged.connect(self.update_edit_view_window_2)
+        self.edit_fit_window_2.textChanged.connect(self.update_edit_fit_window_2)
+        self.checkbox_continuum_2.stateChanged.connect(self.clicked_checkbox_continuum_2)
+        #self.checkbox_continuum_2.stateChanged.connect(self.synthDefaultAction)
+        self.combo_continuum_2.currentIndexChanged.connect(self.update_continuum_order_2)
+        #self.combo_continuum_2.currentIndexChanged.connect(self.synthDefaultAction)
+        self.edit_manual_continuum.textChanged.connect(self.update_edit_manual_continuum)
+        #self.edit_manual_continuum.returnPressed.connect(self.synthDefaultAction)
+        self.checkbox_vrad_tolerance_2.stateChanged.connect(self.clicked_checkbox_vrad_tolerance_2)
+        #self.checkbox_vrad_tolerance_2.stateChanged.connect(self.synthDefaultAction)
+        self.edit_vrad_tolerance_2.textChanged.connect(self.update_vrad_tolerance_2)
+        #self.edit_vrad_tolerance_2.returnPressed.connect(self.synthDefaultAction)
+        self.edit_manual_rv.textChanged.connect(self.update_manual_rv)
+        #self.edit_manual_rv.returnPressed.connect(self.synthDefaultAction)
+        self.checkbox_model_smoothing.stateChanged.connect(self.clicked_checkbox_model_smoothing)
+        #self.checkbox_model_smoothing.stateChanged.connect(self.synthDefaultAction)
+        self.edit_manual_smoothing.textChanged.connect(self.update_manual_smoothing)
+        #self.edit_manual_smoothing.returnPressed.connect(self.synthDefaultAction)
+        self.edit_initial_abundance_bound.textChanged.connect(self.update_initial_abundance_bound)
+        #self.edit_initial_abundance_bound.returnPressed.connect(self.synthDefaultAction)
+        self.btn_synthesize.clicked.connect(self.synthesize_current_model)
+        self.checkbox_upper_limit_2.stateChanged.connect(self.clicked_checkbox_upper_limit_2)
+        self.btn_find_upper_limit.clicked.connect(self.clicked_btn_find_upper_limit)
+        self.btn_fit_synth.clicked.connect(self.fit_one)
+        self.btn_update_abund_table.clicked.connect(self.clicked_btn_update_abund_table)
+        self.btn_reset_synth.clicked.connect(self.clicked_btn_reset_synth)
+        self.btn_export_synth.clicked.connect(self.clicked_export_synthesis)
+        self.btn_fit_all_synth.clicked.connect(self.clicked_fit_all_synth)
+        self.btn_fit_remaining_synth.clicked.connect(self.clicked_fit_remaining_synth)
 
         self._synth_signals = [
-            (self.edit_view_window_2.textChanged,self.update_edit_view_window_2),
-            (self.edit_fit_window_2.textChanged,self.update_edit_fit_window_2),
-            (self.checkbox_continuum_2.stateChanged,self.clicked_checkbox_continuum_2),
-            #(self.checkbox_continuum_2.stateChanged,self.synthDefaultAction),
-            (self.combo_continuum_2.currentIndexChanged,self.update_continuum_order_2),
-            #(self.combo_continuum_2.currentIndexChanged,self.synthDefaultAction),
-            (self.edit_manual_continuum.textChanged,self.update_edit_manual_continuum),
-            #(self.edit_manual_continuum.returnPressed,self.synthDefaultAction),
-            (self.checkbox_vrad_tolerance_2.stateChanged,self.clicked_checkbox_vrad_tolerance_2),
-            #(self.checkbox_vrad_tolerance_2.stateChanged,self.synthDefaultAction),
-            (self.edit_vrad_tolerance_2.textChanged,self.update_vrad_tolerance_2),
-            #(self.edit_vrad_tolerance_2.returnPressed,self.synthDefaultAction),
-            (self.edit_manual_rv.textChanged,self.update_manual_rv),
-            #(self.edit_manual_rv.returnPressed,self.synthDefaultAction),
-            (self.checkbox_model_smoothing.stateChanged,self.clicked_checkbox_model_smoothing),
-            #(self.checkbox_model_smoothing.stateChanged,self.synthDefaultAction),
-            (self.edit_manual_smoothing.textChanged,self.update_manual_smoothing),
-            #(self.edit_manual_smoothing.returnPressed,self.synthDefaultAction),
-            (self.edit_initial_abundance_bound.textChanged,self.update_initial_abundance_bound),
-            #(self.edit_initial_abundance_bound.returnPressed,self.synthDefaultAction),
-            (self.btn_synthesize.clicked,self.synthesize_current_model),
-            (self.checkbox_upper_limit_2.stateChanged,self.clicked_checkbox_upper_limit_2),
-            (self.btn_find_upper_limit.clicked,self.clicked_btn_find_upper_limit),
-            (self.btn_fit_synth.clicked,self.fit_one),
-            (self.btn_fit_all_synth.clicked,self.clicked_fit_all_synth),
-            (self.btn_fit_remaining_synth.clicked,self.clicked_fit_remaining_synth),
-            (self.btn_update_abund_table.clicked,self.clicked_btn_update_abund_table),
-            (self.btn_clear_masks_2.clicked,self.clicked_btn_clear_masks),
-            (self.btn_export_synth.clicked,self.clicked_export_synthesis)
-            ]
+            (self.edit_view_window_2.textChanged, self.update_edit_view_window_2),
+            (self.edit_fit_window_2.textChanged, self.update_edit_fit_window_2),
+            (self.checkbox_continuum_2.stateChanged, self.clicked_checkbox_continuum_2),
+            #(self.checkbox_continuum_2.stateChanged, self.synthDefaultAction),
+            (self.combo_continuum_2.currentIndexChanged, self.update_continuum_order_2),
+            #(self.combo_continuum_2.currentIndexChanged, self.synthDefaultAction),
+            (self.edit_manual_continuum.textChanged, self.update_edit_manual_continuum),
+            #(self.edit_manual_continuum.returnPressed, self.synthDefaultAction),
+            (self.checkbox_vrad_tolerance_2.stateChanged, self.clicked_checkbox_vrad_tolerance_2),
+            #(self.checkbox_vrad_tolerance_2.stateChanged, self.synthDefaultAction),
+            (self.edit_vrad_tolerance_2.textChanged, self.update_vrad_tolerance_2),
+            #(self.edit_vrad_tolerance_2.returnPressed, self.synthDefaultAction),
+            (self.edit_manual_rv.textChanged, self.update_manual_rv),
+            #(self.edit_manual_rv.returnPressed, self.synthDefaultAction),
+            (self.checkbox_model_smoothing.stateChanged, self.clicked_checkbox_model_smoothing),
+            #(self.checkbox_model_smoothing.stateChanged, self.synthDefaultAction),
+            (self.edit_manual_smoothing.textChanged, self.update_manual_smoothing),
+            #(self.edit_manual_smoothing.returnPressed, self.synthDefaultAction),
+            (self.edit_initial_abundance_bound.textChanged, self.update_initial_abundance_bound),
+            #(self.edit_initial_abundance_bound.returnPressed, self.synthDefaultAction),
+            (self.btn_synthesize.clicked, self.synthesize_current_model),
+            (self.checkbox_upper_limit_2.stateChanged, self.clicked_checkbox_upper_limit_2),
+            (self.btn_find_upper_limit.clicked, self.clicked_btn_find_upper_limit),
+            (self.btn_fit_synth.clicked, self.fit_one),
+            (self.btn_fit_all_synth.clicked, self.clicked_fit_all_synth),
+            (self.btn_fit_remaining_synth.clicked, self.clicked_fit_remaining_synth),
+            (self.btn_update_abund_table.clicked, self.clicked_btn_update_abund_table),
+            (self.btn_reset_synth.clicked, self.clicked_btn_reset_synth),
+            (self.btn_export_synth.clicked, self.clicked_export_synthesis)
+        ]
 
     def populate_filter_combo_box(self):
         if self.parent.session is None: return None
@@ -875,7 +841,10 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         self.measurement_model.endResetModel()
         self.summarize_current_table()
         self.refresh_plots()
-        self.measurement_view.selectRow(0)
+        if self.measurement_model.rowCount() > 0:
+            self.measurement_view.selectRow(0)
+        else:
+            self.measurement_view.clearSelection()
         return None
 
     def calculate_FeH(self):
@@ -1035,17 +1004,43 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         """
         spectral_model, proxy_index, index = self._get_selected_model(True)
         if spectral_model is None: return None
+        self.btn_fit_synth.setEnabled(False)
+        self.parent.statusbar.showMessage(
+            "Fitting synthesis model at {:.5f} Angstroms...".format(
+                spectral_model.wavelength
+            )
+        )
+        QtWidgets.QApplication.processEvents()
+
+        def progress_callback(message):
+            self.parent.statusbar.showMessage(message)
+            QtWidgets.QApplication.processEvents()
+
         try:
-            res = spectral_model.fit()
-        except (ValueError, RuntimeError) as e:
-            logger.info("Fitting error: {}".format(spectral_model))
+            if isinstance(spectral_model, SpectralSynthesisModel):
+                res = spectral_model.fit(progress_callback=progress_callback)
+            else:
+                res = spectral_model.fit()
+        except (ValueError, RuntimeError, TypeError) as e:
+            logger.info(f"Fitting error: {spectral_model}")
             logger.info(e)
+            self.parent.statusbar.showMessage(
+                f"Fit failed: {e}",
+                5000
+            )
             return None
+        finally:
+            self.btn_fit_synth.setEnabled(True)
+            QtWidgets.QApplication.processEvents()
+
         self.measurement_view.update_row(proxy_index.row())
         self.summarize_current_table()
         self.update_fitting_options()
         self.fit_none(spectral_model)
         self.refresh_plots()
+        self.parent.statusbar.showMessage(
+            f"Fit completed for {spectral_model.wavelength:.5f} Angstroms", 5000
+        )
         
         if self.parent.session.setting("bring_to_top_after_fit", False):
             self.parent.raise_()
@@ -1142,7 +1137,13 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
             proxy_index = self.measurement_view.selectionModel().selectedRows()[-1]
         except IndexError:
             return (None, None, None) if full_output else None
-        index = self.measurement_model.mapToSource(proxy_index).row()
+        source_index = self.measurement_model.mapToSource(proxy_index)
+        if not source_index.isValid():
+            return (None, None, None) if full_output else None
+        index = source_index.row()
+        spectral_models = self.parent.session.metadata.get("spectral_models", [])
+        if not 0 <= index < len(spectral_models):
+            return (None, None, None) if full_output else None
         model = self.parent.session.metadata["spectral_models"][index]
         return (model, proxy_index, index) if full_output else model
 
@@ -1497,6 +1498,13 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         spectral_model.metadata.pop("fitted_result", None)
         self.fit_one()
         return None
+    def clicked_btn_reset_synth(self):
+        spectral_model = self._get_selected_model()
+        spectral_model.metadata["mask"] = []
+        spectral_model.metadata.pop("fitted_result", None)
+        # self.fit_one()
+        self.refresh_plots()
+        return None
 
     ### Synthesis update
     def update_edit_view_window_2(self):
@@ -1796,6 +1804,9 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
     
     # E. Holmbeck added
     def clicked_fit_all_synth(self, skip_message=False):
+        self.parent.begin_operation(
+            "Synthesis fitting", "Preparing synthesis batch"
+        )
         num_models = 0
         for sm in self.parent.session.metadata.get("spectral_models", []):
             if isinstance(sm, SpectralSynthesisModel) and sm.is_acceptable==self.acceptables_only: num_models += 1
@@ -1813,10 +1824,19 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
                 QtWidgets.QMessageBox.Yes, QtWidgets.QMessageBox.No)
     
             if not reply==QtWidgets.QMessageBox.Yes:
+                self.parent.end_operation(
+                    "Synthesis fitting", "Synthesis batch cancelled"
+                )
                 return None
 
         start_time = time.time()
         logger.info("Re-fitting all synth lines.")
+        self.parent.report_stage(
+            "Synthesis fitting",
+            "Re-fitting {} synthesis model{}".format(
+                num_models, "" if num_models == 1 else "s"
+            )
+        )
         # TODO: HACKY!
         row_count = -1
         completed = 0
@@ -1824,6 +1844,12 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
             row_count+=1
             if not isinstance(sm, SpectralSynthesisModel): continue
             if sm.is_acceptable!=self.acceptables_only: continue
+            self.parent.report_stage(
+                "Synthesis fitting",
+                "Re-fitting model {} of {} at {:.5f} Angstroms".format(
+                    completed + 1, num_models, sm.wavelength
+                )
+            )
             #self.update_spectrum_figure(redraw=True)
             logger.info("Re-fitting {:} at {:.1f}.".format(sm.elements[0], sm.wavelength))
             self.clicked_btn_update_abund_table(row=row_count)
@@ -1838,6 +1864,10 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
                 logger.info("Fitting error")
                 logger.info(e)
                 self.acceptables_only = True
+                self.parent.end_operation(
+                    "Synthesis fitting",
+                    "Synthesis batch stopped after fitting error"
+                )
                 return None
             self.summarize_current_table()
             self.update_fitting_options()
@@ -1859,6 +1889,10 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
             "Done!", f"Done! That took {time_string:}.")
         
         self.acceptables_only = True
+        self.parent.end_operation(
+            "Synthesis fitting",
+            "Synthesis batch completed ({})".format(completed)
+        )
         return None
 
     def clicked_fit_remaining_synth(self):

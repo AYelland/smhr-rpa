@@ -60,9 +60,13 @@ class GlobalMaskEditorDialog(QtWidgets.QDialog):
         profile_row.addWidget(self.profile_combo)
 
         self.new_profile_btn = QtWidgets.QPushButton("New...", self)
+        self.new_profile_btn.setToolTip("Create a new mask profile.")
         self.duplicate_profile_btn = QtWidgets.QPushButton("Duplicate...", self)
+        self.duplicate_profile_btn.setToolTip("Duplicate the selected mask profile.")
         self.rename_profile_btn = QtWidgets.QPushButton("Rename...", self)
+        self.rename_profile_btn.setToolTip("Rename the selected mask profile.")
         self.delete_profile_btn = QtWidgets.QPushButton("Delete", self)
+        self.delete_profile_btn.setToolTip("Delete the selected mask profile.")
         for btn in (self.new_profile_btn, self.duplicate_profile_btn,
                     self.rename_profile_btn, self.delete_profile_btn):
             profile_row.addWidget(btn)
@@ -84,6 +88,7 @@ class GlobalMaskEditorDialog(QtWidgets.QDialog):
         layout.addWidget(self.table)
 
         self.add_row_btn = QtWidgets.QPushButton("Add region", self)
+        self.add_row_btn.setToolTip("Add a mask region to the current profile.")
         self.add_row_btn.clicked.connect(lambda: self._add_table_row())
         layout.addWidget(self.add_row_btn, alignment=QtCore.Qt.AlignmentFlag.AlignLeft)
 
@@ -125,6 +130,12 @@ class GlobalMaskEditorDialog(QtWidgets.QDialog):
                 | QtWidgets.QDialogButtonBox.StandardButton.Cancel,
             self)
         layout.addWidget(button_box)
+        button_box.button(
+            QtWidgets.QDialogButtonBox.StandardButton.Ok
+        ).setToolTip("Save the mask profile changes.")
+        button_box.button(
+            QtWidgets.QDialogButtonBox.StandardButton.Cancel
+        ).setToolTip("Close without saving mask profile changes.")
 
         # --- Signals ---------------------------------------------------
         self.profile_combo.currentTextChanged.connect(self._on_profile_changed)
@@ -195,6 +206,7 @@ class GlobalMaskEditorDialog(QtWidgets.QDialog):
         _update_validators(kind)
 
         remove_btn = QtWidgets.QPushButton("Remove", self.table)
+        remove_btn.setToolTip("Remove this mask region.")
         remove_btn.clicked.connect(self._make_remove_handler(remove_btn))
         self.table.setCellWidget(row, 3, remove_btn)
 

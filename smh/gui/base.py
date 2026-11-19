@@ -7,6 +7,7 @@ import sys
 import os
 from PySide6 import QtCore, QtGui, QtWidgets
 import time
+import textwrap
 import numpy as np
 import traceback
 
@@ -35,6 +36,11 @@ DOUBLE_CLICK_INTERVAL = 0.1 # MAGIC HACK
 PICKER_TOLERANCE = 10 # MAGIC HACK
 _QFONT = QtGui.QFont("Helvetica Neue", 10)
 _ROWHEIGHT = 20
+
+
+def set_button_tooltip(button, text, max_chars=80):
+    """Set a tooltip with predictable line wrapping."""
+    button.setToolTip(textwrap.fill(text, width=max_chars))
 
 ## These are valid attrs of a spectral model
 _allattrs = ["wavelength","expot","species","elements","loggf",
@@ -1046,7 +1052,8 @@ class SMHScatterplot(mpl.MPLWidget):
 
         # Reset axes before adding lines.
         xlim,ylim = style_utils.relim_axes(self.ax)
-        xlim = np.array(xlim)
+        xlim = np.asarray(xlim) if xlim is not None else None
+        ylim = np.asarray(ylim) if ylim is not None else None
         self.reset_zoom_limits()
         
         for ifilt,(filt, point, error, linefit, linemean, fillmean) in enumerate(self._graphics):
@@ -1061,23 +1068,37 @@ class SMHScatterplot(mpl.MPLWidget):
             m,b,medy,stdy,stdm,N = utils.fit_line(x, y, ey)
             
             if linefit is not None:
-                linefit.set_data(xlim, m*xlim + b)
+                if xlim is not None and np.asarray(xlim).ndim == 1 \
+                        and len(xlim) >= 2 and np.all(np.isfinite(xlim)) \
+                        and np.isfinite(m) and np.isfinite(b):
+                    linefit.set_data(xlim, m*xlim + b)
+                else:
+                    linefit.set_data([], [])
             if linemean is not None:
-                linemean.set_data([0,1], [medy, medy])
+                if np.isfinite(medy):
+                    linemean.set_data([0,1], [medy, medy])
+                else:
+                    linemean.set_data([], [])
             # E. Holmbeck added; shamelessly stolen: https://stackoverflow.com/questions/16120801/matplotlib-animate-fill-between-shape
             if fillmean is not None:
                 path = fillmean.get_paths()[0]
                 y0new = [medy - self.sigma*stdy]*2
                 y1new = [medy + self.sigma*stdy]*2
-                #self.edit_sigma.text()
-                v_x = np.hstack([xlim[0],xlim,xlim[-1],xlim[::-1],xlim[0]])
-                v_y = np.hstack([y1new[0],y0new,y0new[-1],y1new[::-1],y1new[0]])
-                vertices = np.vstack([v_x,v_y]).T
-                path.vertices = vertices
-                #_,ylim = style_utils.relim_axes(self.ax, values_only=True)
-                #self.ax.set_ylim(*ylim)
-                self.ax.set_ylim([min([ylim[0],medy - (self.sigma+1)*stdy]), 
-                                  max([ylim[1],medy + (self.sigma+1)*stdy])])
+                if xlim is not None and np.asarray(xlim).ndim == 1 \
+                        and len(xlim) >= 2 and np.all(np.isfinite(xlim)) \
+                        and np.all(np.isfinite([medy, stdy])):
+                    v_x = np.hstack([xlim[0], xlim, xlim[-1],
+                                     xlim[::-1], xlim[0]])
+                    v_y = np.hstack([y1new[0], y0new, y0new[-1],
+                                     y1new[::-1], y1new[0]])
+                    path.vertices = np.vstack([v_x, v_y]).T
+                if ylim is not None and np.asarray(ylim).ndim == 1 \
+                        and len(ylim) >= 2 and np.all(np.isfinite(ylim)) \
+                        and np.all(np.isfinite([medy, stdy])):
+                    self.ax.set_ylim([
+                        min([ylim[0], medy - (self.sigma+1)*stdy]),
+                        max([ylim[1], medy + (self.sigma+1)*stdy])
+                    ])
     
         if redraw: 
             self.draw()
@@ -1547,11 +1568,13 @@ def create_measurement_table_with_buttons(parent, filtermodel, session, **kwargs
 
     btn_filter = QtWidgets.QPushButton(parent)
     btn_filter.setText("Hide unacceptable")
+    btn_filter.setToolTip("Hide or show measurements marked as unacceptable.")
     show_or_hide_unacceptable = lambda: filtermodel.show_or_hide_unacceptable(btn_filter)
     btn_filter.clicked.connect(show_or_hide_unacceptable)
     
     btn_refresh = QtWidgets.QPushButton(parent)
-    btn_refresh.setText("Reload Session") # previously the "Refresh" button
+    btn_refresh.setText("Refresh Tables and Plots")
+    btn_refresh.setToolTip("Refresh the measurement tables and associated plots.")
 
     hbox.addWidget(btn_filter)
     hbox.addWidget(btn_refresh)
@@ -1642,7 +1665,11 @@ class MeasurementTableModelProxy(QtCore.QSortFilterProxyModel):
         if rows is None:
             rows = self.lookup_indices
         else:
-            rows = self.lookup_indices[np.array(rows)]
+            proxy_rows = np.asarray(rows, dtype=int)
+            valid_rows = proxy_rows[
+                (0 <= proxy_rows) & (proxy_rows < len(self.lookup_indices))
+            ]
+            rows = self.lookup_indices[valid_rows]
         data = self.sourceModel().get_data_column(column, rows=rows)
         return data
     def setData(self, proxy_index, value, role=QtCore.Qt.DisplayRole):
@@ -1654,7 +1681,12 @@ class MeasurementTableModelProxy(QtCore.QSortFilterProxyModel):
             return False
         else:
             proxy_row = proxy_index.row()
-            data_row = self.mapToSource(proxy_index).row()
+            source_index = self.mapToSource(proxy_index)
+            if not source_index.isValid():
+                return False
+            data_row = source_index.row()
+            if not 0 <= data_row < len(self.sourceModel().spectral_models):
+                return False
             model = self.sourceModel().spectral_models[data_row]
             # value appears to be 0 or 2. Set it to True or False
             value = (value != 0)
@@ -1705,7 +1737,7 @@ class MeasurementTableModelProxy(QtCore.QSortFilterProxyModel):
                 # No problems with any filter functions.
                 lookup_indices.append(i)
 
-        self.lookup_indices = np.array(lookup_indices)
+        self.lookup_indices = np.asarray(lookup_indices, dtype=int)
         return None
     def filterAcceptsRow(self, row, parent):
         # Check if we need to update the filter indices for mapping.
@@ -1721,23 +1753,33 @@ class MeasurementTableModelProxy(QtCore.QSortFilterProxyModel):
         if not data_index.isValid():
             return data_index
         #self.reindex()
-        return self.createIndex(
-            np.where(self.lookup_indices == data_index.row())[0],
-            data_index.column())
+        matches = np.where(self.lookup_indices == data_index.row())[0]
+        if matches.size == 0:
+            return QtCore.QModelIndex()
+        return self.createIndex(int(matches[0]), data_index.column())
     def mapToSource(self, proxy_index):
         if not proxy_index.isValid():
             return proxy_index
         try:
             #self.reindex()
-            return self.createIndex(self.lookup_indices[proxy_index.row()],
+            row = proxy_index.row()
+            if not 0 <= row < len(self.lookup_indices):
+                return QtCore.QModelIndex()
+            return self.createIndex(int(self.lookup_indices[row]),
                 proxy_index.column())
         except AttributeError:
             return proxy_index
         except IndexError as e:
-            print("INDEX ERROR IN TABLE: probably you loaded a new file while 'hide unacceptable' was activated")
-            print(e)
+            logger.warning(
+                "Proxy table mapping failed while filters were changing: %s", e
+            )
+            return QtCore.QModelIndex()
     def get_models_from_rows(self, rows):
-        actual_rows = [self.lookup_indices[row] for row in rows]
+        actual_rows = []
+        for row in rows:
+            row = int(row)
+            if 0 <= row < len(self.lookup_indices):
+                actual_rows.append(int(self.lookup_indices[row]))
         return self.sourceModel().get_models_from_rows(actual_rows)
 
 class MeasurementTableModelBase(QtCore.QAbstractTableModel):

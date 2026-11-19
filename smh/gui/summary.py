@@ -11,6 +11,8 @@ from os import system
 from PySide6 import QtCore, QtGui, QtWidgets
 from urllib.parse import quote
 
+import requests
+
 import mpl
 
 
@@ -75,6 +77,7 @@ class SummaryTab(QtWidgets.QWidget):
         # - Simbad
         self.btn_query_simbad = QtWidgets.QPushButton(self)
         self.btn_query_simbad.setText("Query Simbad..")
+        self.btn_query_simbad.setToolTip("Query SIMBAD for information about this target.")
         self.btn_query_simbad.clicked.connect(self.query_simbad)
 
         hbox.addWidget(self.btn_query_simbad)
@@ -192,11 +195,24 @@ class SummaryTab(QtWidgets.QWidget):
         ra = str(self.parent.session.metadata["RA"]).strip()
         dec = str(self.parent.session.metadata["DEC"]).strip()
 
-        # Execute a system call to open a URL with the default browser.
-        url = "http://simbad.u-strasbg.fr/simbad/sim-coo?Coord={ra}%20{dec}"\
+        # Confirm strasbg URL is active (if not, use harvard mirror)
+        try:
+            response = requests.get("http://simbad.u-strasbg.fr/simbad/")
+            if response.status_code != 200:
+                raise Exception("SIMBAD-Strasbg URL is not active.")
+
+            url = "http://simbad.u-strasbg.fr/simbad/sim-coo?Coord={ra}%20{dec}"\
               "&CooFrame=FK5&CooEpoch=2000&CooEqui=2000&CooDefinedFrames"\
               "=none&Radius=5&Radius.unit=arcsec&submit=submit+query&CoordList="
-        url = url.format(ra=quote(ra), dec=quote(dec))
+            url = url.format(ra=quote(ra), dec=quote(dec))
+
+        except Exception as e:
+            response = requests.get("http://simbad.harvard.edu/simbad/")
+            if response.status_code != 200:
+                raise Exception("SIMBAD-Harvard URL is not active")
+
+            url = "https://simbad.harvard.edu/simbad/sim-coo?Coord={ra}%20{dec}"
+            url = url.format(ra=quote(ra), dec=quote(dec))
 
         logger.info("Opening {}".format(url))
 

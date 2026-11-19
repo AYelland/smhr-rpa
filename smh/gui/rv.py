@@ -104,6 +104,7 @@ class RVTab(QtWidgets.QWidget):
         rv_select_template_btn = QtWidgets.QPushButton(template_tab_widget)
         rv_select_template_btn.setObjectName("rv_select_template_btn")
         rv_select_template_btn.setText("...")
+        rv_select_template_btn.setToolTip("Choose the template spectrum file.")
         template_path_layout.addWidget(rv_select_template_btn)
 
         # Add this horizontal layout to the template tab.
@@ -129,6 +130,7 @@ class RVTab(QtWidgets.QWidget):
         wl_region_layout.addWidget(rv_wl_region_edit)
         template_tab_layout.addLayout(wl_region_layout)
         rv_wl_region_edit.setText("Edit list")
+        rv_wl_region_edit.setToolTip("Edit the wavelength regions used for cross-correlation.")
 
         # Add a horizontal line.
         hr = QtWidgets.QFrame(template_tab_widget)
@@ -144,6 +146,9 @@ class RVTab(QtWidgets.QWidget):
         rv_cross_correlate_btn = QtWidgets.QPushButton(template_tab_widget)
         rv_cross_correlate_btn.setObjectName("rv_cross_correlate_btn")
         rv_cross_correlate_btn.setText("Cross-correlate")
+        rv_cross_correlate_btn.setToolTip(
+            "Measure the radial velocity by cross-correlating with the template spectra."
+        )
         template_tab_layout.addWidget(rv_cross_correlate_btn)
 
         # End of the template tab.
@@ -326,6 +331,7 @@ class RVTab(QtWidgets.QWidget):
         rv_correct_btn = QtWidgets.QPushButton(self)
         rv_correct_btn.setObjectName("rv_correct_btn")
         rv_correct_btn.setText("Correct")
+        rv_correct_btn.setToolTip("Apply the entered radial-velocity correction.")
         hbox.addWidget(rv_correct_btn)
         rv_settings_vbox.addLayout(hbox)
 
@@ -347,6 +353,9 @@ class RVTab(QtWidgets.QWidget):
         rv_ccc_btn.setDefault(True)
         rv_ccc_btn.setObjectName("rv_ccc_btn")
         rv_ccc_btn.setText("Cross-correlate and correct")
+        rv_ccc_btn.setToolTip(
+            "Measure the radial velocity by cross-correlation and apply the correction."
+        )
 
         rv_settings_vbox.addWidget(rv_ccc_btn)
 
@@ -768,26 +777,39 @@ class RVTab(QtWidgets.QWidget):
         """
         Normalize and cross-correlate the observed spectrum with the template.
         """
-        
-        kwds = self._cache["input"].copy()
-        kwds["normalization_kwargs"] = kwds.pop("normalization")
-        
-        # Do we have a template spectrum?
-        if isinstance(kwds.get("template_spectrum",""), str) \
-        and not os.path.exists(kwds.get("template_spectrum", "")):
-            selected_valid_template = self.select_template()
-            if not selected_valid_template:
-                return None
+        self.parent.begin_operation("Radial velocity", "Preparing cross-correlation")
 
-            # Keep this as the default value.
-            self.parent.session.update_default_setting(
-                ("rv", "template_spectrum"),
-                self._cache["input"]["template_spectrum"])
+        try:
+            kwds = self._cache["input"].copy()
+            kwds["normalization_kwargs"] = kwds.pop("normalization")
 
-            kwds["template_spectrum"] = self._cache["input"]["template_spectrum"]
+            # Do we have a template spectrum?
+            if isinstance(kwds.get("template_spectrum",""), str) \
+            and not os.path.exists(kwds.get("template_spectrum", "")):
+                selected_valid_template = self.select_template()
+                if not selected_valid_template:
+                    self.parent.end_operation(
+                        "Radial velocity", "Cross-correlation cancelled"
+                    )
+                    return None
 
-        # Perform the cross-correlation.
-        rv, rv_uncertainty = self.parent.session.rv_measure(**kwds)
+                # Keep this as the default value.
+                self.parent.session.update_default_setting(
+                    ("rv", "template_spectrum"),
+                    self._cache["input"]["template_spectrum"])
+
+                kwds["template_spectrum"] = self._cache["input"]["template_spectrum"]
+
+            self.parent.report_stage("Radial velocity", "Cross-correlating spectrum")
+            # Perform the cross-correlation.
+            rv, rv_uncertainty = self.parent.session.rv_measure(**kwds)
+        except Exception as exc:
+            logger.exception("Cross-correlation failed")
+            self.parent.end_operation(
+                "Radial velocity", "Cross-correlation failed: {}".format(exc)
+            )
+            return None
+
         logger.info("rv uncertainty: {:.1f}".format(rv_uncertainty))
         print("rv uncertainty: {:.1f}".format(rv_uncertainty))
 
@@ -801,6 +823,10 @@ class RVTab(QtWidgets.QWidget):
 
         # Draw the CCF in the bottom panel.
         self.redraw_ccf(refresh=True)
+        self.parent.end_operation(
+            "Radial velocity",
+            "Cross-correlation completed (RV {:+.1f} km/s)".format(rv)
+        )
 
         return None
 
@@ -1116,6 +1142,10 @@ class RVRegionDialog(QtWidgets.QDialog):
         self.button_savesession.setText("Save to Session")
         self.button_savetolist.setText("Save to List")
         self.button_exit.setText("Exit")
+        self.button_savedefault.setToolTip("Save the wavelength regions as the default list.")
+        self.button_savesession.setToolTip("Save the wavelength regions to the current session.")
+        self.button_savetolist.setToolTip("Save the wavelength regions to a list.")
+        self.button_exit.setToolTip("Close the wavelength-region editor.")
         QtCore.QMetaObject.connectSlotsByName(self)
         
         ## put wavelength regions into the listWidget

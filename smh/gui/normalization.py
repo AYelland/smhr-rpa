@@ -16,6 +16,7 @@ from time import time
 from matplotlib import gridspec
 
 from smh.gui import mpl, global_masks_manager
+from smh.gui.base import set_button_tooltip
 
 
 
@@ -249,6 +250,7 @@ class NormalizationTab(QtWidgets.QWidget):
         self.edit_global_masks_button = QtWidgets.QPushButton(self)
         self.edit_global_masks_button.setObjectName("edit_global_masks")
         self.edit_global_masks_button.setText("Edit global masks...")
+        set_button_tooltip(self.edit_global_masks_button, "Edit the global continuum masks.")
         hbox.addWidget(self.edit_global_masks_button)
         self.edit_global_masks_button.clicked.connect(self.edit_global_masks)
 
@@ -271,6 +273,9 @@ class NormalizationTab(QtWidgets.QWidget):
         self.stitch_btn.setDefault(True)
         self.stitch_btn.setObjectName("stitch_btn")
         self.stitch_btn.setText("Normalize and stitch orders")
+        set_button_tooltip(
+            self.stitch_btn, "Normalize the echelle orders and stitch them together."
+        )
 
         settings_layout.addWidget(self.stitch_btn)
 
@@ -319,6 +324,10 @@ class NormalizationTab(QtWidgets.QWidget):
         self.reset_order_masks_button = QtWidgets.QPushButton(self)
         self.reset_order_masks_button.setObjectName("reset_order_masks")
         self.reset_order_masks_button.setText("Reset masks and remove anchor points...")
+        set_button_tooltip(
+            self.reset_order_masks_button,
+            "Clear the current order's masks and continuum anchor points."
+        )
         self.reset_order_masks_button.clicked.connect(self.reset_order_masks)
         settings_layout.addWidget(
             self.reset_order_masks_button, alignment=QtCore.Qt.AlignLeft)
@@ -444,21 +453,34 @@ class NormalizationTab(QtWidgets.QWidget):
         Normalize any remaining orders, and stitch them together.
         """
 
-        # Normalize any remaining orders.
-        index = self.current_order_index 
-        for i in range(len(self.parent.session.input_spectra)):
-            self.update_order_index(i) # TODO: This is clumsy.
-            self.fit_continuum(clobber=False)
+        self.parent.begin_operation(
+            "Normalization", "Preparing to normalize and stitch orders"
+        )
+        try:
+            # Normalize any remaining orders.
+            index = self.current_order_index
+            num_orders = len(self.parent.session.input_spectra)
+            for i in range(num_orders):
+                self.parent.report_stage(
+                    "Normalization",
+                    "Normalizing order {} of {}".format(i + 1, num_orders)
+                )
+                self.update_order_index(i) # TODO: This is clumsy.
+                self.fit_continuum(clobber=False)
 
-        # Go back to original order.
-        self.update_order_index(index)
+            # Go back to original order.
+            self.update_order_index(index)
 
-        # Stitch and stack all orders.
-        self.parent.session.stitch_and_stack()
+            self.parent.report_stage("Normalization", "Stitching and stacking orders")
+            self.parent.session.stitch_and_stack()
 
-        # Enable the menu-bar and the next three tabs.
-        self.parent._menu_export_normalized_spectrum.setEnabled(True)
-        self.parent.tabs.setTabEnabled(self.parent.tabs.indexOf(self) + 1, True)
+            # Enable the menu-bar and the next three tabs.
+            self.parent._menu_export_normalized_spectrum.setEnabled(True)
+            self.parent.tabs.setTabEnabled(self.parent.tabs.indexOf(self) + 1, True)
+        finally:
+            self.parent.end_operation(
+                "Normalization", "Normalization and stitching completed"
+            )
         self.parent.tabs.setTabEnabled(self.parent.tabs.indexOf(self) + 2, True)
         self.parent.tabs.setTabEnabled(self.parent.tabs.indexOf(self) + 3, True)
 

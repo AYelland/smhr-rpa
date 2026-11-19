@@ -257,10 +257,12 @@ class ExceptionWidget(QtWidgets.QDialog):
         horizontal_layout = QtWidgets.QHBoxLayout()
         self.btn_ignore = QtWidgets.QPushButton(self)
         self.btn_ignore.setText("Ignore exceptions of this kind")
+        self.btn_ignore.setToolTip("Stop showing this type of exception.")
         horizontal_layout.addWidget(self.btn_ignore)
 
         self.btn_create_issue = QtWidgets.QPushButton(self)
         self.btn_create_issue.setText("Create GitHub issue..")
+        self.btn_create_issue.setToolTip("Open a GitHub issue with the exception details.")
         horizontal_layout.addWidget(self.btn_create_issue)
 
         # Spacer with a minimum width.
@@ -269,6 +271,7 @@ class ExceptionWidget(QtWidgets.QDialog):
 
         self.btn_ok = QtWidgets.QPushButton(self)
         self.btn_ok.setText("OK")
+        self.btn_ok.setToolTip("Close this exception report.")
         self.btn_ok.setDefault(True)
         self.btn_ok.setFocus()
         horizontal_layout.addWidget(self.btn_ok)

@@ -55,6 +55,7 @@ class SolveOptionsDialog(QtWidgets.QDialog):
         hbox = QtWidgets.QHBoxLayout()
         self.btn_save_as_default = QtWidgets.QPushButton(self)
         self.btn_save_as_default.setText("Save settings as default")
+        self.btn_save_as_default.setToolTip("Save these solver settings as the default.")
         self.btn_save_as_default.clicked.connect(self.save_as_default)
         hbox.addWidget(self.btn_save_as_default)
 
@@ -64,6 +65,7 @@ class SolveOptionsDialog(QtWidgets.QDialog):
 
         self.btn_apply = QtWidgets.QPushButton(self)
         self.btn_apply.setText("Apply")
+        self.btn_apply.setToolTip("Apply the selected solver settings.")
         self.btn_apply.setDefault(True)
         self.btn_apply.clicked.connect(self.apply)
         hbox.addWidget(self.btn_apply)
@@ -71,6 +73,7 @@ class SolveOptionsDialog(QtWidgets.QDialog):
 
         self.btn_cancel = QtWidgets.QPushButton(self)
         self.btn_cancel.setText("Cancel")
+        self.btn_cancel.setToolTip("Close without applying changes.")
         self.btn_cancel.clicked.connect(self.close)
         hbox.addWidget(self.btn_cancel)
         vbox.addLayout(hbox)

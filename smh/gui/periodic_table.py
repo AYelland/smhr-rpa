@@ -113,6 +113,7 @@ class PeriodicTableDialog(QtWidgets.QDialog):
                     label.setObjectName("element_{}".format(element))
                     label.setFlat(True)
                     label.setText(element)
+                    label.setToolTip("Select or deselect {}.".format(element))
 
                     if element in selectable_elements:
                         label.clicked.connect(self.toggle_element)
@@ -137,6 +138,7 @@ class PeriodicTableDialog(QtWidgets.QDialog):
 
             self.btn_ok = QtWidgets.QPushButton(self)
             self.btn_ok.setText("OK")
+            self.btn_ok.setToolTip("Accept the selected elements.")
             self.btn_ok.setEnabled(False)
             self.btn_ok.clicked.connect(self.close)
             hbox.addWidget(self.btn_ok)

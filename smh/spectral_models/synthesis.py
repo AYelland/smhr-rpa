@@ -36,7 +36,7 @@ def _fix_rt_abundances(rt_abundances):
     return rt_abundances
     
 def approximate_spectral_synthesis(model, centroids, bounds, rt_abundances={},
-                                   isotopes={}):
+                                   isotopes={}, progress_callback=None):
 
     # Generate spectra at +/- the initial bounds. For all elements.
     species \
@@ -58,6 +58,17 @@ def approximate_spectral_synthesis(model, centroids, bounds, rt_abundances={},
     M, K = 5, calculated_abundances.shape[0]
     fluxes = None
     for i in range(1 + int(K / M)):
+        batch_number = i + 1
+        batch_count = 1 + int(K / M)
+        batch_message = (
+            "Generating approximation grid {:.5f} "
+            "(batch {} of {})".format(
+                model.wavelength, batch_number, batch_count
+            )
+        )
+        logger.info("Synthesis: " + batch_message)
+        if progress_callback is not None:
+            progress_callback(batch_message)
         abundances = {}
         for j, specie in enumerate(species):
             abundances[specie] = calculated_abundances[M*i:M*(i + 1), j]
@@ -73,6 +84,11 @@ def approximate_spectral_synthesis(model, centroids, bounds, rt_abundances={},
             model.transitions, abundances=abundances,
             isotopes=isotopes,
             twd=model.session.twd, **model.metadata['moog_opts']) # TODO other kwargs?
+        logger.info(
+            "Synthesis {:.5f}: completed approximation batch {}".format(
+                model.wavelength, batch_number
+            )
+        )
 
         dispersion = spectra[0][0]
         if fluxes is None:
@@ -92,7 +108,17 @@ def approximate_spectral_synthesis(model, centroids, bounds, rt_abundances={},
         return (dispersion, flux)
 
     # Make sure the function works, otherwise fail early so we can debug.
+    logger.info(
+        "Synthesis {:.5f}: validating approximation grid".format(
+            model.wavelength
+        )
+    )
     assert np.isfinite(call(*centroids)[1]).all()
+    logger.info(
+        "Synthesis {:.5f}: approximation grid ready".format(
+            model.wavelength
+        )
+    )
     
     return call
 
@@ -377,7 +403,14 @@ class SpectralSynthesisModel(BaseSpectralModel):
             to penalize the parameters. Can be used to make a prior on some parameter.
         """
 
-        # Check the observed spectrum for validity.
+        progress_callback = kwargs.pop("progress_callback", None)
+
+        def report_stage(message):
+            logger.info("Synthesis {:.5f}: {}".format(self.wavelength, message))
+            if progress_callback is not None:
+                progress_callback(message)
+
+        report_stage("Verifying observed spectrum")
         spectrum = self._verify_spectrum(spectrum)
 
         # Update internal metadata with any input parameters.
@@ -391,6 +424,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
         self._update_parameter_names()
         
         # Build a mask based on the window fitting range, and prepare the data.
+        report_stage("Building fitting mask")
         mask = self.mask(spectrum)
         x, y = spectrum.dispersion[mask], spectrum.flux[mask]
         yerr, absolute_sigma = ((1.0/spectrum.ivar[mask])**0.5, True)
@@ -398,9 +432,20 @@ class SpectralSynthesisModel(BaseSpectralModel):
             yerr, absolute_sigma = (np.ones_like(x), False)
 
         # Get a bad initial guess.
+        report_stage("Calculating initial parameter guess")
         p0 = self._initial_guess(spectrum, **kwargs)
 
         cov, bounds = None, self.metadata["initial_abundance_bounds"]
+        try:
+            bounds = float(bounds)
+        except (TypeError, ValueError):
+            raise ValueError("initial abundance bounds must be a positive finite number")
+        if not np.isfinite(bounds) or bounds <= 0:
+            raise ValueError("initial abundance bounds must be a positive finite number")
+
+        report_stage(
+            "Preparing synthesis optimization (bounds {:.3f} dex)".format(bounds)
+        )
 
         # We allow the user to specify their own function to decide if the
         # approximation is good.
@@ -408,25 +453,78 @@ class SpectralSynthesisModel(BaseSpectralModel):
             lambda t, a, y, yerr, abs_sigma: np.nansum(np.abs(t - a)) < 0.05)
             
         # Here we set a hard bound limit where linear interpolation must be OK.
+        max_bound_iterations = 64
+        bound_iterations = 0
         while bounds > 0.01: # dex
+            bound_iterations += 1
+            if bound_iterations > max_bound_iterations:
+                logger.warning(
+                    f"Synthesis {self.wavelength:.5f}: stopped after {max_bound_iterations} bound refinements "
+                    f"at {bounds:.6g} dex"
+                )
+                break
+
             central = p0[:len(self.metadata["elements"])]
+            logger.debug(
+                f"Synthesis {self.wavelength:.5f}: optimizing at bounds {bounds:.6g} dex "
+                f"(attempt {bound_iterations})"
+            )
+            if progress_callback is not None:
+                progress_callback(
+                    f"Optimizing synthesis {self.wavelength:.5f} (bounds {bounds:.3g} dex, attempt {bound_iterations})"
+                )
             approximater \
                 = approximate_spectral_synthesis(self, central, bounds, 
                                                  rt_abundances=self.metadata["rt_abundances"],
-                                                 isotopes=self.session.metadata["isotopes"])
+                                                 isotopes=self.session.metadata["isotopes"],
+                                                 progress_callback=progress_callback)
 
             def objective_function(x, *parameters):
                 synth_dispersion, intensities = approximater(*parameters)
                 return self._nuisance_methods(
                     x, synth_dispersion, intensities, *parameters)
+
+            objective_calls = {"count": 0}
+
+            def traced_objective(x, *parameters):
+                objective_calls["count"] += 1
+                if objective_calls["count"] in (1, 25, 100):
+                    logger.info(
+                        "Synthesis {:.5f}: SciPy objective call {} "
+                        "(attempt {})".format(
+                            self.wavelength,
+                            objective_calls["count"],
+                            bound_iterations
+                        )
+                    )
+                return objective_function(x, *parameters)
                 
             if penalty_function is None:
-                p_opt, p_cov = op.curve_fit(objective_function, xdata=x, ydata=y,
-                        sigma=yerr, p0=p0, absolute_sigma=absolute_sigma)
+                logger.info(
+                    "Synthesis {:.5f}: starting SciPy curve_fit "
+                    "(attempt {})".format(
+                        self.wavelength, bound_iterations
+                    )
+                )
+                p_opt, p_cov = op.curve_fit(traced_objective, xdata=x, ydata=y,
+                        sigma=yerr, p0=p0, absolute_sigma=absolute_sigma,
+                        maxfev=1000)
             else:
+                logger.info(
+                    "Synthesis {:.5f}: starting penalized least_squares "
+                    "(attempt {})".format(
+                        self.wavelength, bound_iterations
+                    )
+                )
                 p_opt, p_cov = penalized_curve_fit_lm(
                     objective_function, xdata=x, ydata=y, penalty_function=penalty_function,
                     sigma=yerr, p0=p0, absolute_sigma=absolute_sigma)
+            logger.info(
+                "Synthesis {:.5f}: SciPy optimization completed "
+                "(attempt {})".format(
+                    self.wavelength, bound_iterations
+                )
+            )
 
             # At small bounds it can be difficult to estimate the Jacobian.
             # So if it is correctly approximated once then we keep that in case
@@ -440,6 +538,15 @@ class SpectralSynthesisModel(BaseSpectralModel):
                 model_y,                        # Synthesised
                 objective_function(x, *p_opt),  # Approxsised
                 y, yerr, absolute_sigma)
+            logger.info(
+                "Synthesis {:.5f}: approximation bounds {:.6g} dex "
+                "{}; sum(abs difference)={:.6g}".format(
+                    self.wavelength,
+                    bounds,
+                    "accepted" if close_enough else "rejected",
+                    np.nansum(np.abs(model_y - objective_function(x, *p_opt)))
+                )
+            )
 
             if close_enough: break
             else:
@@ -452,11 +559,21 @@ class SpectralSynthesisModel(BaseSpectralModel):
         # Use (p_opt, cov) not (p_opt, p_cov)
 
         # Make many draws from the covariance matrix.
-        draws = kwargs.pop("covariance_draws", 
+        draws = kwargs.pop("covariance_draws",
             self.session.setting("covariance_draws",100))
+        try:
+            draws = int(draws)
+        except (TypeError, ValueError):
+            draws = 100
+        draws = max(1, draws)
         percentiles = kwargs.pop("percentiles", \
             self.session.setting("error_percentiles",(16, 84)))
         if np.all(np.isfinite(cov)):
+            logger.info(
+                "Synthesis {:.5f}: calculating {} covariance draws".format(
+                    self.wavelength, draws
+                )
+            )
             p_alt = np.random.multivariate_normal(p_opt, cov, size=draws)
             model_yerr = model_y - np.percentile(
                 [objective_function(x, *_) for _ in p_alt], percentiles, axis=0)
@@ -504,6 +621,9 @@ class SpectralSynthesisModel(BaseSpectralModel):
 
         self.metadata["fitted_result"] = (named_p_opt, cov, fitting_metadata)
         self.metadata["is_acceptable"] = True
+        logger.info(
+            "Synthesis {:.5f}: fit completed".format(self.wavelength)
+        )
         if "vrad" in self.parameter_names:
             self.metadata["manual_rv"] = named_p_opt["vrad"]
         if "sigma_smooth" in self.parameter_names:

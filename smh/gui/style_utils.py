@@ -115,11 +115,15 @@ def relim_axes(axes, percent=20):
         y-axis, respectively.
     """
 
-    data = np.vstack([item.get_offsets() for item in axes.collections \
-        if isinstance(item, PathCollection)])
-
-    if data.size == 0:
+    offsets = [
+        np.asarray(item.get_offsets()).reshape(-1, 2)
+        for item in axes.collections
+        if isinstance(item, PathCollection)
+        and np.asarray(item.get_offsets()).size
+    ]
+    if not offsets:
         return (None, None)
+    data = np.vstack(offsets)
     
     data = data.reshape(-1, 2)
     x, y = data[:,0], data[:, 1]
@@ -141,6 +145,7 @@ def relim_axes(axes, percent=20):
         xlim = (x[0] - 1, x[0] + 1)
     
     if xlim is not None:
+        xlim = list(xlim)
         if xlim[0] == xlim[1]:
             xlim[0] -= 1
             xlim[1] += 1

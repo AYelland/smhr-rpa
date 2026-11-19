@@ -16,6 +16,9 @@ from smh.gui import mpl
 from smh.gui.base import SMHSpecDisplay
 from smh.gui.base import MeasurementTableView, MeasurementTableModelBase, MeasurementTableModelProxy
 from smh import Session
+import numpy as np
+from smh import utils
+from smh.gui import style_utils
 
 datadir = os.path.dirname(os.path.abspath(__file__))+'/test_data'
 
@@ -40,6 +43,26 @@ def test_MPLWidget():
     vbox.addWidget(label)
     assert window is not None
     window.close()
+
+def test_relim_axes_empty_collection():
+    fig = mpl.MPLWidget(None, toolbar=False, autofocus=True)
+    ax = fig.figure.add_subplot(1, 1, 1)
+    xlim, ylim = style_utils.relim_axes(ax)
+    assert xlim is None
+    assert ylim is None
+
+def test_fit_line_constant_x_with_uncertainty():
+    m, b, ymean, yerr, m_stderr, n = utils.fit_line(
+        np.array([1.0, 1.0]),
+        np.array([2.0, 3.0]),
+        np.array([0.1, 0.2]),
+    )
+    assert m == 0.0
+    assert np.isfinite(b)
+    assert np.isfinite(ymean)
+    assert np.isfinite(yerr)
+    assert np.isfinite(m_stderr)
+    assert n == 2
 
 def test_SMHSpecDisplay():
     session = Session.load(datadir+"/test_G64-12_v02.smh")
