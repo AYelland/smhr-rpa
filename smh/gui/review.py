@@ -60,13 +60,35 @@ class ReviewTab(QtWidgets.QWidget):
     def new_session_loaded(self):
         session = self.parent.session
         if session is None: return None
+        self.refresh_tables_and_plots()
+        return None
+
+    def refresh_tables_and_plots(self):
+        session = self.parent.session
+        if session is None:
+            return None
+
         # self.measurement_model.beginResetModel()
         self.summary_model.new_session(session)
         self.full_measurement_model.new_session(session)
         self.measurement_model.reset()
-        # self.measurement_model.reindex()
-        # self.measurement_model.endResetModel()
+
+        # Reapply the species filter after rebuilding proxy row mappings.
+        species = self._current_species
+        if species is not None:
+            speciesstr = "{:.1f}".format(species)
+            if speciesstr not in self.measurement_model.filter_functions:
+                filterfn = lambda model: _model_has_species(model, species)
+                self.measurement_model.add_filter_function(speciesstr, filterfn)
+
         self.measurement_view.update_session(session)
+
+        if self.measurement_model.rowCount() > 0:
+            if not self.measurement_view.selectionModel().selectedRows():
+                self.measurement_view.selectRow(0)
+        else:
+            self.measurement_view.clearSelection()
+
         self.refresh_plots()
         return None
         
@@ -128,8 +150,24 @@ class ReviewTab(QtWidgets.QWidget):
             row = row[0]
             # We're only going to plot the first one anyway
             row_index = row.row()
-            self.parent.chemical_abundances_tab.measurement_view.update_row(row_index)
-            spectral_model = self.measurement_model.get_models_from_rows([row_index])[0]
+            models = self.measurement_model.get_models_from_rows([row_index])
+            if not models:
+                return None
+            spectral_model = models[0]
+
+            chemical_view = self.parent.chemical_abundances_tab.measurement_view
+            chemical_model = chemical_view.model()
+            chemical_models = chemical_model.get_models_from_rows(
+                range(chemical_model.rowCount())
+            )
+            try:
+                chemical_row = chemical_models.index(spectral_model)
+            except ValueError:
+                pass
+            else:
+                chemical_view.selectRow(chemical_row)
+                chemical_view.update_row(chemical_row)
+
             self.parent.chemical_abundances_tab.selected_model_changed(selected_model=spectral_model)
 
         return None
@@ -172,7 +210,7 @@ class ReviewTab(QtWidgets.QWidget):
         self.btn_filter_acceptable = btn_filter
         self.btn_filter_acceptable.clicked.connect(self.refresh_plots)
         self.btn_refresh = btn_refresh
-        self.btn_refresh.clicked.connect(self.new_session_loaded)
+        self.btn_refresh.clicked.connect(self.refresh_tables_and_plots)
 
         return vbox
 

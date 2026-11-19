@@ -115,19 +115,13 @@ def synthesize(photosphere, transitions, abundances=None, isotopes=None,
             fp.write(contents)
 
         # Execute MOOG in the TWD.
-        logger.info("Starting MOOGSILENT synthesis: {}".format(moog_in))
         code, out, err = utils.moogsilent(moog_in, **kwargs)
-        logger.info("MOOGSILENT synthesis returned code {}".format(code))
 
         # Returned normally?
         assert code == 0 # HACK # TODO
 
         # Parse the output.
-        logger.info("Parsing MOOGSILENT synthesis summary: {}".format(
-            kwds["summary_out"]
-        ))
         spectra = _parse_synth_summary(kwds["summary_out"])
-        logger.info("Parsed {} synthesis spectrum/spectra".format(len(spectra)))
 
         # TODO: Check for physically unrealistic intensity jumps due to the 
         # value of opacity_contribution being too low.

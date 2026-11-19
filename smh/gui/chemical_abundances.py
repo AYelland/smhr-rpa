@@ -1830,7 +1830,6 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
                 return None
 
         start_time = time.time()
-        logger.info("Re-fitting all synth lines.")
         self.parent.report_stage(
             "Synthesis fitting",
             "Re-fitting {} synthesis model{}".format(
@@ -1850,14 +1849,11 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
                     completed + 1, num_models, sm.wavelength
                 )
             )
-            #self.update_spectrum_figure(redraw=True)
-            logger.info("Re-fitting {:} at {:.1f}.".format(sm.elements[0], sm.wavelength))
             self.clicked_btn_update_abund_table(row=row_count)
             try:
                 res = sm.fit()
             except ValueError as e:
                 logger.info("Please have at least one abundance for an element, otherwise, I'll skip it!")
-                print(f"Please have at least one abundance for {sm.elements[0]:}, otherwise, I'll skip it!")
                 logger.info(e)
                 continue
             except RuntimeError as e:
@@ -1874,8 +1870,6 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
             self.refresh_plots(row_count)
             self.fit_none(sm)
             completed += 1
-            logger.info(f'Completed {completed:} of {num_models:}.')
-            #self.figure.draw()
         
         end_time = time.time()
         duration = end_time - start_time

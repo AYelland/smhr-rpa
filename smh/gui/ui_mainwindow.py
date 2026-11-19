@@ -201,7 +201,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
     def report_stage(self, task, message, timeout=0):
         """Report a high-level operation stage in the status bar and log."""
         stage = "{}: {}".format(task, message)
-        logger.info(stage)
+        logger.debug(stage)
         self.statusbar.showMessage(stage, timeout)
         QtWidgets.QApplication.processEvents()
         return None

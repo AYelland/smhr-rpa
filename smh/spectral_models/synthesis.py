@@ -66,7 +66,6 @@ def approximate_spectral_synthesis(model, centroids, bounds, rt_abundances={},
                 model.wavelength, batch_number, batch_count
             )
         )
-        logger.info("Synthesis: " + batch_message)
         if progress_callback is not None:
             progress_callback(batch_message)
         abundances = {}
@@ -84,12 +83,6 @@ def approximate_spectral_synthesis(model, centroids, bounds, rt_abundances={},
             model.transitions, abundances=abundances,
             isotopes=isotopes,
             twd=model.session.twd, **model.metadata['moog_opts']) # TODO other kwargs?
-        logger.info(
-            "Synthesis {:.5f}: completed approximation batch {}".format(
-                model.wavelength, batch_number
-            )
-        )
-
         dispersion = spectra[0][0]
         if fluxes is None:
             fluxes = np.nan * np.ones((K, dispersion.size))
@@ -108,17 +101,7 @@ def approximate_spectral_synthesis(model, centroids, bounds, rt_abundances={},
         return (dispersion, flux)
 
     # Make sure the function works, otherwise fail early so we can debug.
-    logger.info(
-        "Synthesis {:.5f}: validating approximation grid".format(
-            model.wavelength
-        )
-    )
     assert np.isfinite(call(*centroids)[1]).all()
-    logger.info(
-        "Synthesis {:.5f}: approximation grid ready".format(
-            model.wavelength
-        )
-    )
     
     return call
 
@@ -406,7 +389,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
         progress_callback = kwargs.pop("progress_callback", None)
 
         def report_stage(message):
-            logger.info("Synthesis {:.5f}: {}".format(self.wavelength, message))
+            logger.debug("Synthesis {:.5f}: {}".format(self.wavelength, message))
             if progress_callback is not None:
                 progress_callback(message)
 
@@ -484,47 +467,14 @@ class SpectralSynthesisModel(BaseSpectralModel):
                 return self._nuisance_methods(
                     x, synth_dispersion, intensities, *parameters)
 
-            objective_calls = {"count": 0}
-
-            def traced_objective(x, *parameters):
-                objective_calls["count"] += 1
-                if objective_calls["count"] in (1, 25, 100):
-                    logger.info(
-                        "Synthesis {:.5f}: SciPy objective call {} "
-                        "(attempt {})".format(
-                            self.wavelength,
-                            objective_calls["count"],
-                            bound_iterations
-                        )
-                    )
-                return objective_function(x, *parameters)
-                
             if penalty_function is None:
-                logger.info(
-                    "Synthesis {:.5f}: starting SciPy curve_fit "
-                    "(attempt {})".format(
-                        self.wavelength, bound_iterations
-                    )
-                )
-                p_opt, p_cov = op.curve_fit(traced_objective, xdata=x, ydata=y,
+                p_opt, p_cov = op.curve_fit(objective_function, xdata=x, ydata=y,
                         sigma=yerr, p0=p0, absolute_sigma=absolute_sigma,
                         maxfev=1000)
             else:
-                logger.info(
-                    "Synthesis {:.5f}: starting penalized least_squares "
-                    "(attempt {})".format(
-                        self.wavelength, bound_iterations
-                    )
-                )
                 p_opt, p_cov = penalized_curve_fit_lm(
                     objective_function, xdata=x, ydata=y, penalty_function=penalty_function,
                     sigma=yerr, p0=p0, absolute_sigma=absolute_sigma)
-            logger.info(
-                "Synthesis {:.5f}: SciPy optimization completed "
-                "(attempt {})".format(
-                    self.wavelength, bound_iterations
-                )
-            )
 
             # At small bounds it can be difficult to estimate the Jacobian.
             # So if it is correctly approximated once then we keep that in case
@@ -538,15 +488,6 @@ class SpectralSynthesisModel(BaseSpectralModel):
                 model_y,                        # Synthesised
                 objective_function(x, *p_opt),  # Approxsised
                 y, yerr, absolute_sigma)
-            logger.info(
-                "Synthesis {:.5f}: approximation bounds {:.6g} dex "
-                "{}; sum(abs difference)={:.6g}".format(
-                    self.wavelength,
-                    bounds,
-                    "accepted" if close_enough else "rejected",
-                    np.nansum(np.abs(model_y - objective_function(x, *p_opt)))
-                )
-            )
 
             if close_enough: break
             else:
@@ -569,11 +510,6 @@ class SpectralSynthesisModel(BaseSpectralModel):
         percentiles = kwargs.pop("percentiles", \
             self.session.setting("error_percentiles",(16, 84)))
         if np.all(np.isfinite(cov)):
-            logger.info(
-                "Synthesis {:.5f}: calculating {} covariance draws".format(
-                    self.wavelength, draws
-                )
-            )
             p_alt = np.random.multivariate_normal(p_opt, cov, size=draws)
             model_yerr = model_y - np.percentile(
                 [objective_function(x, *_) for _ in p_alt], percentiles, axis=0)
@@ -621,9 +557,6 @@ class SpectralSynthesisModel(BaseSpectralModel):
 
         self.metadata["fitted_result"] = (named_p_opt, cov, fitting_metadata)
         self.metadata["is_acceptable"] = True
-        logger.info(
-            "Synthesis {:.5f}: fit completed".format(self.wavelength)
-        )
         if "vrad" in self.parameter_names:
             self.metadata["manual_rv"] = named_p_opt["vrad"]
         if "sigma_smooth" in self.parameter_names:
