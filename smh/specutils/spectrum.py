@@ -54,13 +54,11 @@ class Spectrum1D(object):
         
         if flux.size != dispersion.size:
             raise ValueError(
-                "dispersion and flux arrays must have the same "
-                "size ({0} != {1})".format(dispersion.size, flux.size, ))
+                f"dispersion and flux arrays must have the same size ({dispersion.size} != {flux.size})")
 
         if ivar.size != dispersion.size:
             raise ValueError(
-                "dispersion and ivar arrays must have the same "
-                "size ({0} != {1})".format(dispersion.size, ivar.size, ))
+                f"dispersion and ivar arrays must have the same size ({dispersion.size} != {ivar.size})")
 
         self.metadata = metadata or {}
 
@@ -110,7 +108,7 @@ class Spectrum1D(object):
         """
 
         if not os.path.exists(path):
-            raise IOError("filename '{}' does not exist".format(path))
+            raise IOError(f"filename '{path}' does not exist")
 
         # Try multi-spec first since this is currently the most common use case.
         methods = (
@@ -144,7 +142,7 @@ class Spectrum1D(object):
             for method, e in zip(methods, failure_exceptions):
                 print(method)
                 print(e)
-            raise ValueError("cannot read spectrum from path {}".format(path))
+            raise ValueError(f"cannot read spectrum from path {path}")
 
         # If it's a single order, just return that instead of a 1-length list.
         orders = orders if len(orders) > 1 else orders[0]
@@ -389,8 +387,7 @@ class Spectrum1D(object):
             noise_ext = ivar_ext or 2
 
             logger.info(
-                "Recognized CarPy product. Using zero-indexed flux/noise "
-                "extensions (bands) {}/{}".format(flux_ext, noise_ext))
+                f"Recognized CarPy product. Using zero-indexed flux/noise extensions (bands) {flux_ext}/{noise_ext}")
 
             flux = image[0].data[flux_ext]
             ivar = image[0].data[noise_ext]**(-2)
@@ -401,13 +398,12 @@ class Spectrum1D(object):
             if len(image[0].data) == 2: noise_ext =1
             
             logger.info(
-                "Recognized IRAF 3band product. Using zero-indexed flux/noise "
-                "extensions (bands) {}/{}".format(flux_ext, noise_ext))
+                f"Recognized IRAF 3band product. Using zero-indexed flux/noise extensions (bands) {flux_ext}/{noise_ext}")
             logger.info(
-                image[0].header["BANDID{}".format(flux_ext+1)]
+                image[0].header[f"BANDID{flux_ext + 1}"]
             )
             logger.info(
-                image[0].header["BANDID{}".format(noise_ext+1)]
+                image[0].header[f"BANDID{noise_ext + 1}"]
             )
             
             flux = image[0].data[flux_ext]
@@ -416,8 +412,7 @@ class Spectrum1D(object):
         elif is_iraf_1band_product:
             ## This happens for some McDonald Data
             logger.info(
-                "Recognized IRAF single band product, no noise."
-                "extension (bands) {}, Poisson noise".format(flux_ext))
+                f"Recognized IRAF single band product, no noise.extension (bands) {flux_ext}, Poisson noise")
             flux = image[0].data
             ivar = 1./np.abs(flux)
             
@@ -426,21 +421,19 @@ class Spectrum1D(object):
             if md5_hash == "9d008ba2c3dc15549fd8ffe8a605ec15":
                 noise_ext = ivar_ext or 3
                 logger.info(
-                    "Recognized APO product with noise. Using zero-indexed flux/noise "
-                    "extensions (bands) {}/{}".format(flux_ext, noise_ext))
+                    f"Recognized APO product with noise. Using zero-indexed flux/noise extensions (bands) {flux_ext}/{noise_ext}")
                 logger.info(
-                    image[0].header["BANDID{}".format(flux_ext+1)]
+                    image[0].header[f"BANDID{flux_ext + 1}"]
                 )
                 logger.info(
-                    image[0].header["BANDID{}".format(noise_ext+1)]
+                    image[0].header[f"BANDID{noise_ext + 1}"]
                 )
                 flux = image[0].data[flux_ext]
                 ivar = image[0].data[noise_ext]**(-2)
                 
             else:
                 logger.info(
-                    "Recognized APO product, no noise. Using zero-indexed flux "
-                    "extension (bands) {}, Poisson noise".format(flux_ext))
+                    f"Recognized APO product, no noise. Using zero-indexed flux extension (bands) {flux_ext}, Poisson noise")
                 # -------------------------------------------------------------
                 # E. Holmbeck changed these two lines for APO data
                 #flux = image[0].data[flux_ext]
@@ -452,7 +445,7 @@ class Spectrum1D(object):
             # TODO: fix this! Don't know if this is the right way to read S/N for HST
             flux_ext = flux_ext or 0
             noise_ext = ivar_ext or 1
-            logger.info("Recognized HST product.".format(flux_ext))
+            logger.info("Recognized HST product.")
 
             # -------------------------------------------------------------
             # E. Holmbeck changed these two lines for HST data
@@ -464,8 +457,7 @@ class Spectrum1D(object):
                 flux = image[flux_ext].data
                 ivar = flux**(-2)
                 logger.info(
-                    "This HST spectrum has no noise spectrum. Using zero-indexed flux "
-                    "extension (bands) {}, Poisson noise".format(flux_ext))
+                    f"This HST spectrum has no noise spectrum. Using zero-indexed flux extension (bands) {flux_ext}, Poisson noise")
             # -------------------------------------------------------------
 
         # E. Holmbeck added the "try" statement to test for old du Pont data.
@@ -477,8 +469,7 @@ class Spectrum1D(object):
                 noise_ext = ivar_ext or 2
 
                 logger.info(
-                    "Trying for CarPy product. Using zero-indexed flux/noise "
-                    "extensions (bands) {}/{}".format(flux_ext, noise_ext))
+                    f"Trying for CarPy product. Using zero-indexed flux/noise extensions (bands) {flux_ext}/{noise_ext}")
 
                 flux = image[0].data[flux_ext]
                 ivar = image[0].data[noise_ext]**(-2)
@@ -684,8 +675,7 @@ class Spectrum1D(object):
                     break
 
             else:
-                raise KeyError("could not find any dispersion key: {}".format(
-                    ", ".join(dispersion_keys)))
+                raise KeyError(f"could not find any dispersion key: {', '.join(dispersion_keys)}")
 
             flux_keys = ("flux", "SPECTRUM[FLUX]")
             for key in flux_keys:
@@ -696,8 +686,7 @@ class Spectrum1D(object):
                 else:
                     break
             else:
-                raise KeyError("could not find any flux key: {}".format(
-                    ", ".join(flux_keys)))
+                raise KeyError(f"could not find any flux key: {', '.join(flux_keys)}")
 
             # Try ivar, then error, then variance.
             try:
@@ -992,7 +981,7 @@ class Spectrum1D(object):
 
         available = ['flat', 'hanning', 'hamming', 'bartlett', 'blackman']
         if window not in available:
-            raise ValueError("window is one of {}".format(", ".join(available)))
+            raise ValueError(f"window is one of {', '.join(available)}")
 
 
         s = np.r_[self.flux[window_len-1:0:-1], self.flux, self.flux[-1:-window_len:-1]]
@@ -1264,8 +1253,7 @@ class Spectrum1D(object):
 
 
             else:
-                raise ValueError("Unknown function type: only spline or poly "\
-                    "available ({} given)".format(function))
+                raise ValueError(f"Unknown function type: only spline or poly available ({function} given)")
             
             difference = continuum - self.flux
             sigma_difference = difference \
@@ -1477,7 +1465,7 @@ def compute_dispersion(aperture, beam, dispersion_type, dispersion_start,
             raise ValueError("function type required for non-linear mapping")
         elif function_type not in range(1, 7):
             raise ValueError(
-                "function type {0} not recognised".format(function_type))
+                f"function type {function_type} not recognised")
 
         assert Pmax == int(Pmax), Pmax; Pmax = int(Pmax)
         assert Pmin == int(Pmin), Pmin; Pmin = int(Pmin)
@@ -1547,7 +1535,7 @@ def compute_dispersion(aperture, beam, dispersion_type, dispersion_start,
 
     else:
         raise ValueError(
-            "dispersion type {0} not recognised".format(dispersion_type))
+            f"dispersion type {dispersion_type} not recognised")
 
     # Apply redshift correction.
     dispersion = weight * (dispersion + offset) / (1 + redshift)

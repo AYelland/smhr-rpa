@@ -35,7 +35,7 @@ def _star_prefixed_filename(
     star_name = "".join(
         "_" if char in '\\/:*?"<>|' else char for char in star_name
     ).strip(" ._")
-    return "{}_{}".format(star_name, filename) if star_name else filename
+    return f"{star_name}_{filename}" if star_name else filename
 
 
 def _add_save_button(

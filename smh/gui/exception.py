@@ -327,8 +327,7 @@ class ExceptionWidget(QtWidgets.QDialog):
             if response.status_code == 200:
                 screenshot_url = response.text.strip()  
             else:
-                logger.warning("Screenshot could not be uploaded (response {})"\
-                    .format(response.status_code))
+                logger.warning(f"Screenshot could not be uploaded (response {response.status_code})")
 
             os.remove(path)
 
@@ -347,12 +346,10 @@ class ExceptionWidget(QtWidgets.QDialog):
                 data=open(path, "rb"))
 
             if response.status_code == 200:
-                include_session_str = "in [this session]({}) ".format(
-                    response.text.strip())
+                include_session_str = f"in [this session]({response.text.strip()}) "
 
             else:
-                logger.warning("Session could not be uploaded (response {})".format(
-                        response.status_code))
+                logger.warning(f"Session could not be uploaded (response {response.status_code})")
 
             os.remove(path)
 
@@ -360,32 +357,25 @@ class ExceptionWidget(QtWidgets.QDialog):
             logger.exception("Session could not be uploaded.")
 
         logger.info("Creating issue..")
-        body_template = \
-            "An exception was encountered {include_session_str}"\
-            "using version {application_version} on Python {sys_version}:\n\n"\
-            "````python\n"\
-            "{formatted_exception}"\
-            "````\n\n"\
-            "{screenshot_str}"\
+        title = quote(f"Exception raised: {self.message}")
+        formatted_exception = "\n".join(tb.format_exception(self.exception_type, self.message, self.traceback))
+        sys_version = sys.version.replace("\n", "")
+        screenshot_str = "" if screenshot_url is None else (
+            f"Below is a screenshot from the application at the time that the "
+            f"exception occurred:\n\n![screenshot]({screenshot_url})\n\n"
+        )
+        body = quote(
+            f"An exception was encountered {include_session_str}"
+            f"using version {__git_status__} on Python "
+            f"{sys_version}:\n\n"
+            f"````python\n{formatted_exception}````\n\n"
+            f"{screenshot_str}"
             "**Additional details on how this exception occurred**:\n"
+        )
 
-        # Create text.
-        title = quote("Exception raised: {}".format(self.message))
-        body = quote(body_template.format(
-            include_session_str=include_session_str,
-            application_version=__git_status__,
-            sys_version=sys.version.replace("\n", ""),
-            formatted_exception="\n".join(tb.format_exception(
-                self.exception_type, self.message, self.traceback)),
-            screenshot_str="" if screenshot_url is None else 
-                "Below is a screenshot from the application at the time that "\
-                "the exception occurred:\n\n"\
-                "![screenshot]({})\n\n".format(screenshot_url)))
+        url = f"https://github.com/andycasey/smhr/issues/new?title={title}&body={body}"
 
-        url = "https://github.com/andycasey/smhr/issues/new?title={}&body={}"\
-            .format(title, body)
-
-        os.system('python -m webbrowser "{}"'.format(url))
+        os.system(f'python -m webbrowser "{url}"')
         return None
 
 

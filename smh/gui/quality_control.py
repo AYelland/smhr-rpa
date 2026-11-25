@@ -318,7 +318,7 @@ class QualityControlDialog(QtWidgets.QDialog):
             QtGui.QValidator.Intermediate: "#FFF79A",   # Yellow
         }.get(state, "#F6989D")                         # Red
 
-        sender.setStyleSheet("QLineEdit {{ background-color: {} }}".format(color))
+        sender.setStyleSheet(f"QLineEdit {{ background-color: {color} }}")
     
         return None
 
@@ -369,7 +369,7 @@ class QualityControlDialog(QtWidgets.QDialog):
             ]
         }
 
-        logger.info("Supplying constraints: {}".format(constraints))
+        logger.info(f"Supplying constraints: {constraints}")
         affected, self.affected_indices \
             = self.session.apply_spectral_model_quality_constraints(
                 constraints, only=self.filter_spectral_models, full_output=True)
@@ -388,9 +388,7 @@ class QualityControlDialog(QtWidgets.QDialog):
         """
 
         QtWidgets.QMessageBox.information(self, "Information",
-            "There {was_were} {N} spectral model{s} affected by these quality "
-            "constraints.".format(N=N, was_were="was" if N == 1 else "were",
-                s="" if N == 1 else "s"))
+            f"There {'was' if N == 1 else 'were'} {N} spectral model{'' if N == 1 else 's'} affected by these quality constraints.")
 
         return self.close()
 

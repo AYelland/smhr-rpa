@@ -9,7 +9,6 @@ from __future__ import (division, print_function, absolute_import,
 import logging
 import numpy as np
 import os
-import signal
 import shutil
 import subprocess
 import tempfile
@@ -24,7 +23,7 @@ logger = logging.getLogger(__name__)
 for executable in ("MOOGSILENT", "moogsilent"):
     try:
         moogsilent_path = subprocess.check_output(
-            "which {}".format(executable), shell=True)
+            f"which {executable}", shell=True)
     except subprocess.CalledProcessError:
         continue
     else:
@@ -57,9 +56,7 @@ def twd_path(twd=None,**kwargs):
         twd = mkdtemp(**kwds)
     if len(twd) > 35:
         logger.warning(
-            "Temporary working directory should be as short as possible to "\
-            "prevent MOOG(SILENT) from falling over. Current length ({0}): "\
-            "{1}".format(len(twd), twd))
+            f"Temporary working directory should be as short as possible to prevent MOOG(SILENT) from falling over. Current length ({len(twd)}): {twd}")
     return lambda filename: os.path.join(twd, filename)
 
 
@@ -91,17 +88,12 @@ def moogsilent(input_filename, cwd=None, timeout=30, shell=False, env=None,
         A dictionary of environment variables to supply.
     """
 
-    logger.debug("Executing MOOG input file: {}".format(input_filename))
-
-    class Alarm(Exception):
-        pass
-
-    def alarm_handler(signum, frame):
-        raise Alarm
+    logger.debug(f"Executing MOOG input file: {input_filename}")
 
     if cwd is None:
         cwd = os.path.dirname(input_filename)
     
+    command_directory = None
     if env is None:
         env = os.environ.copy()
         moog_directory = os.path.dirname(os.fsdecode(moogsilent_path))
@@ -123,39 +115,32 @@ def moogsilent(input_filename, cwd=None, timeout=30, shell=False, env=None,
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, 
         stderr=subprocess.PIPE, env=env, close_fds=True)
 
-    if timeout != -1:
-        signal.signal(signal.SIGALRM, alarm_handler)
-        signal.alarm(timeout)
-
     try:
         # Stromlo clusters may need a "\n" prefixed to the input for p.communicate
         pipe_input = "\n" if -6 in acceptable_moog_return_codes else ""
         pipe_input += os.path.basename(input_filename) + "\n"*100
 
-        stdout, stderr = p.communicate(input=pipe_input.encode())
+        stdout, stderr = p.communicate(
+            input=pipe_input.encode(),
+            timeout=None if timeout == -1 else timeout)
 
         # Parse the version of MOOG.
         #index = stdout.find("VERSION")
         #version = (" ".join(stdout[index:].split(" ")[1:3])).strip("()")
-        #logger.debug("MOOG at {} is version {}".format(moogsilent_path, version))
+        #logger.debug(f"MOOG at {moogsilent_path} is version {version}")
 
-        if timeout != -1:
-            signal.alarm(0)
-
-        if env is not None and "command_directory" in locals():
-            shutil.rmtree(command_directory)
-
-    except Alarm:
-
-        # process might have died before getting to this line
-        # so wrap to avoid OSError: no such process
+    except subprocess.TimeoutExpired as exc:
         try:
-            os.kill(p.pid, signal.SIGKILL)
-        except OSError:
+            p.kill()
+        except ProcessLookupError:
             pass
-        if env is not None and "command_directory" in locals():
+        p.communicate()
+        raise TimeoutError(
+            f"MOOG process exceeded its {timeout:.3g}-second time limit"
+        ) from exc
+    finally:
+        if command_directory is not None:
             shutil.rmtree(command_directory)
-        return (-9, '', '')
 
     return (p.returncode, stdout, stderr)
 
@@ -176,8 +161,7 @@ def _format_abundances(elemental_abundances=None, subtract_solar=False,
             atomic_number = element_to_atomic_number(key)
             if atomic_number in elemental_abundances.keys():
                 raise ValueError(
-                    "element {} has abundances specified by element and species"\
-                    .format(key))
+                    f"element {key} has abundances specified by element and species")
             elemental_abundances[atomic_number] = elemental_abundances.pop(key)
 
     sorted_atomic_numbers, max_synth = sorted(elemental_abundances.keys()), None
@@ -199,22 +183,20 @@ def _format_abundances(elemental_abundances=None, subtract_solar=False,
             max_synth = len(abundance)
 
         if len(abundance) > 1 and len(abundance) != max_synth:
-            raise ValueError("abundance entries must be fully described "
-                             "or have one abundance per element (Z = {})"\
-                             .format(atomic_number))
+            raise ValueError(f"abundance entries must be fully described or have one abundance per element (Z = {atomic_number})")
 
     assert 5 >= max_synth
 
-    str_format = ["{0} {1}".format(len(sorted_atomic_numbers), max_synth)]
+    str_format = [f"{len(sorted_atomic_numbers)} {max_synth}"]
     for atomic_number in sorted_atomic_numbers:
         abundance = elemental_abundances[atomic_number]
 
         if len(abundance) == 1 and max_synth > 1:
             abundance = list(abundance) * max_synth
 
-        _ = "      {0:3.0f} ".format(atomic_number)
+        _ = f"      {atomic_number:3.0f} "
         str_format.append(_ + " ".join(
-            ["{0:8.3f}".format(a) for a in np.array(abundance).flatten()]))
+            [f"{a:8.3f}" for a in np.array(abundance).flatten()]))
 
     return ("\n".join(str_format), max_synth)
 
@@ -234,7 +216,7 @@ def _format_isotopes(isotopes=None, ionisation_states=(0, 1), num_synth=1):
     """
 
     if isotopes is None:
-        return "0 {0:.0f}".format(num_synth) # No isotopes, N synthesis.
+        return f"0 {num_synth:.0f}" # No isotopes, N synthesis.
 
     if not isinstance(isotopes, dict):
         raise TypeError("isotopes must be provided as a dictionary")
@@ -245,8 +227,6 @@ def _format_isotopes(isotopes=None, ionisation_states=(0, 1), num_synth=1):
     N = 0
     outstr = []
 
-    #fmt = "  {0:} {1:.3f} {1:.3f} {1:.3f}"
-    fmt = "  "+" ".join(["{0:}"]+["{1:.3f}" for x in range(num_synth)])
     for elem in isotopes:
         for A,frac in isotopes[elem].items():
             if frac==0:
@@ -267,7 +247,12 @@ def _format_isotopes(isotopes=None, ionisation_states=(0, 1), num_synth=1):
             ## TODO temporary kludge is to just put both ionization states in for every isotope
             for ion in ionisation_states:
                 species = elems_isotopes_ion_to_species(e1,e2,A1,A2,ion+1,as_str=True)
-                outstr.append(fmt.format(species,invfrac))
+                isotopic_fractions = " ".join(
+                    f"{invfrac:.3f}" for _ in range(num_synth)
+                )
+                outstr.append(
+                    f"  {species}" + (f" {isotopic_fractions}" if isotopic_fractions else "")
+                )
                 N += 1
-    outstr.insert(0,"{} {:.0f}".format(N,num_synth))
+    outstr.insert(0,f"{N} {num_synth:.0f}")
     return "\n".join(outstr)

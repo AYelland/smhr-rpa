@@ -35,7 +35,7 @@ class Synthesizer(object):
             twd = utils.mkdtemp()
         self.twd = twd
         if verbose:
-            logger.info("Synthesizer working directory: {}".format(twd))
+            logger.info(f"Synthesizer working directory: {twd}")
         
         if isotopes is None:
             # Ba is r-process isotopes
@@ -90,7 +90,7 @@ class Synthesizer(object):
                 wlmid = np.median(linelist["wavelength"])
                 smooth_fwhm = wlmid/self.R
             if verbose:
-                logger.info("Smoothing to FWHM={:.3f}A".format(smooth_fwhm))
+                logger.info(f"Smoothing to FWHM={smooth_fwhm:.3f}A")
             spec = spec.gaussian_smooth(smooth_fwhm)
         return spec
 

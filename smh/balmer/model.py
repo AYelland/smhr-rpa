@@ -116,21 +116,18 @@ class BalmerLineModel(object):
         usable_paths = []
         for path in paths:
             if not os.path.exists(path):
-                logger.warning("Skipping path '{}' because it does not exist."\
-                    .format(path))
+                logger.warning(f"Skipping path '{path}' because it does not exist.")
                 continue
 
             elif self._minimum_valid_model_file_size >= os.stat(path).st_size:
                 logger.warning(
-                    "Skipping path '{}' because it is a nearly-empty file."\
-                    .format(path))
+                    f"Skipping path '{path}' because it is a nearly-empty file.")
                 continue
 
             usable_paths.append(path)
 
         if len(usable_paths) < self._minimum_grid_points_required:
-            raise ValueError("insufficient number of grid points ({} < {})"\
-                .format(len(usable_paths), self._minimum_grid_points_required))
+            raise ValueError(f"insufficient number of grid points ({len(usable_paths)} < {self._minimum_grid_points_required})")
 
         return usable_paths
 
@@ -194,7 +191,7 @@ class BalmerLineModel(object):
             parameters.append("smoothing")
 
         # Continuum?
-        parameters += ["c{}".format(i) \
+        parameters += [f"c{i}" \
             for i in range(self.metadata["continuum_order"] + 1)]
 
         self._parameter_names = tuple(parameters)
@@ -322,7 +319,7 @@ class BalmerLineModel(object):
         N = self.metadata["continuum_order"]
         if N > -1:
             defaults.update(dict(zip(
-                ["c{}".format(i) for i in range(N + 1)],
+                [f"c{i}" for i in range(N + 1)],
                 np.polyfit(dispersion, flux, N)[::-1])))
 
         return tuple([defaults[p] for p in self.parameter_names])
@@ -381,8 +378,7 @@ class BalmerLineModel(object):
 
             except RuntimeError:
                 logger.exception(
-                    "Could not optimize nuisance parameters at grid point {}"\
-                    .format(stellar_parameters))
+                    f"Could not optimize nuisance parameters at grid point {stellar_parameters}")
                 if mp_queue is not None:
                     mp_queue.put([1 + index, S])
 
@@ -520,8 +516,7 @@ class BalmerLineModel(object):
 
             self.plot_projection(spectrum, ax=ax, index=index,
                 c=colors[i % len(colors)], 
-                label="{:.0f} ({:.0f})".format(
-                    self.stellar_parameters[index, 0], index))
+                label=f"{self.stellar_parameters[index, 0]:.0f} ({index:.0f})")
 
         ax.legend()
         return fig
@@ -599,7 +594,7 @@ class BalmerLineModel(object):
             else:
                 samples.append(b)
 
-            print("took {}".format(samples[-1]))
+            print(f"took {samples[-1]}")
 
 
 
@@ -770,8 +765,7 @@ class BalmerLineModel(object):
                 ax.plot(obs_dispersion, y_draw, c=c, alpha=10.0/sample_cov)
 
         # Draw fill_between in y?
-        ax.set_title("Index {}: {}".format(index,
-            self.stellar_parameters[index]))
+        ax.set_title(f"Index {index}: {self.stellar_parameters[index]}")
 
         return fig
 

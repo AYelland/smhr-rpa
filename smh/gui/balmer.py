@@ -158,15 +158,13 @@ class BalmerLineFittingDialog(QtWidgets.QDialog):
 
         if observed_spectra_labels is not None:
             if len(observed_spectra_labels) != len(observed_spectra):
-                raise ValueError("number of observed spectra does not match the"
-                    " number of observed spectra labels ({} != {})".format(
-                        len(observed_spectra_labels), len(observed_spectra)))
+                raise ValueError(f"number of observed spectra does not match the number of observed spectra labels ({len(observed_spectra_labels)} != {len(observed_spectra)})")
 
             if len(set(observed_spectra_labels)) < len(observed_spectra_labels):
                 raise ValueError("observed spectra labels must be unique")
 
         else:
-            observed_spectra_labels = ["Order {}".format(i) \
+            observed_spectra_labels = [f"Order {i}" \
                 for i in range(1, 1 + len(observed_spectra))]
 
         # Save information to object.
@@ -224,7 +222,7 @@ class BalmerLineFittingDialog(QtWidgets.QDialog):
                 N = self.metadata["continuum_order"]
                 self.p1_model_options.beginResetModel()
                 self.p1_model_options.model()._parameters \
-                    += ["c{}".format(i) for i in range(1 + int(N))]
+                    += [f"c{i}" for i in range(1 + int(N))]
                 self.p1_model_options.model().endResetModel()
 
                 # Update the masks.
@@ -342,7 +340,7 @@ class BalmerLineFittingDialog(QtWidgets.QDialog):
         for name, wavelength \
         in zip(self.__balmer_line_wavelengths, self.__balmer_line_names):
             self.combo_balmer_line_selected.addItem(
-                u"{} ({} Å)".format(name, wavelength))
+                f"{name} ({wavelength} Å)")
 
         self.combo_balmer_line_selected.setFocus()
 
@@ -396,7 +394,7 @@ class BalmerLineFittingDialog(QtWidgets.QDialog):
         self.p3_progressbar.setValue(completed)
         self.parent.report_stage(
             "Balmer fitting",
-            "Sampling posterior {} of {}".format(completed, total)
+            f"Sampling posterior {completed} of {total}"
         )
         if completed == total:
             self.show_pane(2)
@@ -575,8 +573,7 @@ class BalmerLineFittingDialog(QtWidgets.QDialog):
             flags = QtWidgets.QMessageBox.StandardButton.Yes
             flags |= QtWidgets.QMessageBox.StandardButton.No
             response = QtWidgets.QMessageBox.question(self, "Overwrite",
-                "A result named '{}' already exists. Overwrite?".format(
-                    result_name), flags)
+                f"A result named '{result_name}' already exists. Overwrite?", flags)
 
             if response == QtWidgets.QMessageBox.Yes:
                 break
@@ -669,8 +666,7 @@ class BalmerLineFittingDialog(QtWidgets.QDialog):
         """
 
         index = self.combo_balmer_line_selected.currentIndex()
-        model_wildmask = "smh/balmer/{}".format(
-            self.__balmer_line_wildmasks[index])
+        model_wildmask = f"smh/balmer/{self.__balmer_line_wildmasks[index]}"
 
         global _BALMER_LINE_MODEL
         _BALMER_LINE_MODEL = BalmerLineModel(glob(model_wildmask),
@@ -719,12 +715,10 @@ class BalmerLineFittingDialog(QtWidgets.QDialog):
 
             ax.set_xlabel(parameter)
 
-            if parameter == "TEFF":
-                title = r"${{{0:.0f}}}^{{+{1:.0f}}}_{{{2:.0f}}}$"
-            else:
-                title = r"${{{0:.2f}}}^{{+{1:.2f}}}_{{{2:.2f}}}$"
-
-            ax.set_title(title.format(map_value, u_pos, u_neg))
+            precision = 0 if parameter == "TEFF" else 2
+            ax.set_title(
+                rf"${{{map_value:.{precision}f}}}^{{+{u_pos:.{precision}f}}}_{{{u_neg:.{precision}f}}}$"
+            )
 
         self.p4_figure_posterior.draw()
 
@@ -917,7 +911,7 @@ class BalmerLineModelParametersTableModel(QtCore.QAbstractTableModel):
                 "redshift": "Radial velocity [km/s]",
                 "smoothing": "Macroturbulence [km/s]",
                 "c0": "Continuum, c0"
-            }.get(parameter, "                    {}".format(parameter))
+            }.get(parameter, f"                    {parameter}")
 
             return translation
 
@@ -974,14 +968,14 @@ class BalmerLineOptionsTableModel(QtCore.QAbstractTableModel):
 
                     N, is_ok = QtWidgets.QInputDialog.getItem(None, 
                         "Continuum order", "Specify continuum order:", 
-                        ["{:.0f}".format(i) \
+                        [f"{i:.0f}" \
                             for i in range(1 + self._max_continuum_order)])
 
                     if not is_ok or int(N) > self._max_continuum_order:
                         return False
 
                     self._parameters.extend(
-                        ["c{}".format(i) for i in range(1 + int(N))])
+                        [f"c{i}" for i in range(1 + int(N))])
                     self.parent.metadata["continuum_order"] = int(N)
 
                 else:
@@ -1042,7 +1036,7 @@ class BalmerLineOptionsTableModel(QtCore.QAbstractTableModel):
                 "continuum": "Continuum",
             }.get(self._parameters[index], None)
 
-            return translation or "        c{}".format(index - 3)
+            return translation or f"        c{index - 3}"
 
         elif orientation == QtCore.Qt.Horizontal \
         and role == QtCore.Qt.DisplayRole:
@@ -1108,7 +1102,7 @@ class BalmerLineOptionsTableModel(QtCore.QAbstractTableModel):
             return u"-inf"
 
         else:
-            return "{}".format(value)
+            return f"{value}"
 
         return "None"
 
@@ -1151,7 +1145,7 @@ if __name__ == "__main__":
     session = Session.load("hd122563.smh")
 
     window = BalmerLineFittingDialog(spectra,
-        observed_spectra_labels=["Order {}".format(i) for i in range(1, len(spectra))] + ["Normalized rest-frame spectrum"],
+        observed_spectra_labels=[f"Order {i}" for i in range(1, len(spectra))] + ["Normalized rest-frame spectrum"],
         session=session)
 
     window.exec()

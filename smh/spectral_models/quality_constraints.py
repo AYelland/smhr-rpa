@@ -90,8 +90,7 @@ def constraint(spectral_model, constraint_name, lower, upper, full_output=False)
 
     except:
         raise KeyError(
-            "unrecognized constraint name '{}' (available: {})".format(
-                constraint_name, ", ".join(get_model_data.keys())))
+            f"unrecognized constraint name '{constraint_name}' (available: {', '.join(get_model_data.keys())})")
 
     try:
         value = func(spectral_model)
@@ -129,9 +128,7 @@ def constraints(spectral_model, quality_constraints):
             spectral_model, constraint_name, lower, upper, full_output=True)
         if not is_ok:
             logger.debug(
-                "Spectral model {} does not meet quality constraint {}: "\
-                "({} >= {} >= {}) not met".format(
-                    spectral_model, constraint_name, lower, value, upper))
+                f"Spectral model {spectral_model} does not meet quality constraint {constraint_name}: ({lower} >= {value} >= {upper}) not met")
             return False
 
     return True

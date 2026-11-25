@@ -33,7 +33,7 @@ def test_create_session_and_analyze():
             print(e)
         else:
             num_fit += 1
-    print("Time to fit {}/{} models: {:.1f}".format(num_fit, len(session.spectral_models), time.time()-start))
+    print(f"Time to fit {num_fit}/{len(session.spectral_models)} models: {time.time() - start:.1f}")
     assert num_fit > 0
     session.measure_abundances()
 

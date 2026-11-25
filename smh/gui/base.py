@@ -234,7 +234,7 @@ class SMHSpecDisplay(mpl.MPLWidget):
         """
         Clear all internal variables (except session)
         """
-        #logger.debug("Resetting Spectrum Figure ({})".format(self))
+        #logger.debug(f"Resetting Spectrum Figure ({self})")
         self.selected_model = None
         
         if self.session is not None:
@@ -295,13 +295,12 @@ class SMHSpecDisplay(mpl.MPLWidget):
         self.ax_residual.set_xlim(limits)
     def update_spectrum_figure(self, redraw=False, reset_limits=True,
                                label_transitions=None, label_rv=None):
-        #logger.debug("update spectrum figure ({}, {}, {})".format(self, redraw, reset_limits))
-        if label_transitions is not None: logger.info("labelling {} transitions for {} (rv={})".format(
-                len(label_transitions), np.array(np.unique(label_transitions["species"])), label_rv))
+        #logger.debug(f"update spectrum figure ({self}, {redraw}, {reset_limits})")
+        if label_transitions is not None: logger.info(f"labelling {len(label_transitions)} transitions for {np.array(np.unique(label_transitions['species']))} (rv={label_rv})")
         if self.session is None: return None
         if reset_limits:
             self.update_selected_model()
-        #logger.debug(" selected model: {}".format(self.selected_model))
+        #logger.debug(f" selected model: {self.selected_model}")
         if self.selected_model is None: return None
         selected_model = self.selected_model
         
@@ -365,7 +364,7 @@ class SMHSpecDisplay(mpl.MPLWidget):
     def key_press_model(self, event):
         selected_model = self.selected_model
         if selected_model is None: return None
-        logger.debug("key_press_model: {}".format(event.key))
+        logger.debug(f"key_press_model: {event.key}")
         key = event.key.lower()
         if event.key == "a":
             selected_model.is_acceptable = True
@@ -403,16 +402,17 @@ class SMHSpecDisplay(mpl.MPLWidget):
         selected_model = self.selected_model
         if selected_model is None: return None
         
-        ## Doubleclick: remove mask, and if so refit/redraw
+        ## Doubleclick: remove mask, refitting only profile models.
         if event.dblclick:
             mask_removed = self._remove_mask(selected_model, event)
-            if mask_removed and isinstance(
-                selected_model, (ProfileFittingModel, SpectralSynthesisModel)
-            ):
-                selected_model.fit()
+            if mask_removed:
+                should_refit = isinstance(selected_model, ProfileFittingModel)
+                if should_refit:
+                    selected_model.fit()
                 self.update_spectrum_figure(True,False)
-                for callback in self.callbacks_after_fit:
-                    callback()
+                if should_refit:
+                    for callback in self.callbacks_after_fit:
+                        callback()
             return None
 
         ## Normal click: start drawing mask
@@ -422,7 +422,7 @@ class SMHSpecDisplay(mpl.MPLWidget):
         if selected_model.metadata["antimask_flag"] != self.shift_key_pressed:
             selected_model.metadata["mask"] = []
             selected_model.metadata["antimask_flag"] = not selected_model.metadata["antimask_flag"]
-            logger.debug("Switching antimask flag to {}".format(selected_model.metadata["antimask_flag"]))
+            logger.debug(f"Switching antimask flag to {selected_model.metadata['antimask_flag']}")
             # HACK
             #self.update_fitting_options()
 
@@ -961,10 +961,10 @@ class SMHScatterplot(mpl.MPLWidget):
         else:
             assert self.eyattr in self.tablemodel.attrs, (self.eyattr, self.tablemodel.attrs)
             self.eycol = self.tablemodel.attrs.index(self.eyattr)
-        #logger.debug("Linked {} to {}/{}".format(self, self.tableview, self.tablemodel))
-        #logger.debug("{}->{}, {}->{}".format(self.xattr, self.xcol, self.yattr, self.ycol))
+        #logger.debug(f"Linked {self} to {self.tableview}/{self.tablemodel}")
+        #logger.debug(f"{self.xattr}->{self.xcol}, {self.yattr}->{self.ycol}")
         #if (self.exattr is not None) or (self.eyattr is not None):
-        #    logger.debug("Err col: {}->{}, {}->{}".format(self.exattr, self.excol, self.eyattr, self.eycol))
+        #    logger.debug(f"Err col: {self.exattr}->{self.excol}, {self.eyattr}->{self.eycol}")
         
     def _load_value_from_table(self, index):
         val = self.tablemodel.data(index, QtCore.Qt.DisplayRole)
@@ -1106,7 +1106,7 @@ class SMHScatterplot(mpl.MPLWidget):
     
     def update_selected_points(self, redraw=False):
         if self.tableview is None or self.tablemodel is None: return None
-        #logger.debug("update_selected_points ({}, {})".format(self, redraw))
+        #logger.debug(f"update_selected_points ({self}, {redraw})")
         xs = []
         ys = []
         rows = np.array([row.row() for row in self.tableview.selectionModel().selectedRows()])
@@ -1146,7 +1146,7 @@ class SMHScatterplot(mpl.MPLWidget):
         ypick = event.mouseevent.ydata
         dist = np.sqrt((xall-xpick)**2 + (yall-ypick)**2)
         ix = np.nanargmin(dist)
-        #logger.debug("picked row {} with {} {}".format(ix, xpick, ypick))
+        #logger.debug(f"picked row {ix} with {xpick} {ypick}")
         self.tableview.selectRow(ix)
         return None
             
@@ -1262,9 +1262,9 @@ class MeasurementTableView(BaseTableView):
         ### Create rightclick menu
         menu = QtWidgets.QMenu(self)
         fit_selected_models = menu.addAction(
-            "Fit selected model{}..".format(["", "s"][N != 1]))
+            f"Fit selected model{['', 's'][N != 1]}..")
         measure_selected_models = menu.addAction(
-            "Measure selected model{}..".format(["", "s"][N != 1]))
+            f"Measure selected model{['', 's'][N != 1]}..")
 
         menu.addSeparator()
 
@@ -1284,7 +1284,7 @@ class MeasurementTableView(BaseTableView):
             continuum_menu.addSeparator()
             set_continuum_order = []
             for i in range(0, 10):
-                action = continuum_menu.addAction("Order {}".format(i))
+                action = continuum_menu.addAction(f"Order {i}")
                 action.setCheckable(True)
                 set_continuum_order.append(action)
     
@@ -1384,7 +1384,7 @@ class MeasurementTableView(BaseTableView):
             try:
                 model.fit()
             except:
-                logger.exception("Error fitting row {}".format(row))
+                logger.exception(f"Error fitting row {row}")
             self.update_row(row)
         return None
     
@@ -1460,10 +1460,9 @@ class MeasurementTableView(BaseTableView):
                     spectral_model.fit()
                 except:
                     num_error += 1
-                    logger.exception("Error fitting row {} after modifying {} to {}".format(row, key, value))
+                    logger.exception(f"Error fitting row {row} after modifying {key} to {value}")
                 self.update_row(row)
-        logger.info("Changed {0}={1}, fit {2} out of {3} models ({4} profile, {5} synth, {6} unacceptable, {7} fit fail)".format(\
-                key, value, num_fit, len(spectral_models), num_profile_models, num_synthesis_models, num_unacceptable, num_error))
+        logger.info(f"Changed {key}={value}, fit {num_fit} out of {len(spectral_models)} models ({num_profile_models} profile, {num_synthesis_models} synth, {num_unacceptable} unacceptable, {num_error} fit fail)")
         return None
     # E. Holmbeck added (largely copy-pasted from above)
     def set_moog_option(self, key, value):
@@ -1487,10 +1486,9 @@ class MeasurementTableView(BaseTableView):
                     spectral_model.fit(spectrum=None)
                 except:
                     num_error += 1
-                    logger.exception("Error fitting row {} after modifying {} to {}".format(row, key, value))
+                    logger.exception(f"Error fitting row {row} after modifying {key} to {value}")
                 self.update_row(row)
-        logger.info("Changed {0}={1}, fit {2} out of {3} models ({4} profile, {5} synth, {6} unacceptable, {7} fit fail)".format(\
-                key, value, num_fit, len(spectral_models), num_profile_models, num_synthesis_models, num_unacceptable, num_error))
+        logger.info(f"Changed {key}={value}, fit {num_fit} out of {len(spectral_models)} models ({num_profile_models} profile, {num_synthesis_models} synth, {num_unacceptable} unacceptable, {num_error} fit fail)")
         return None
     def set_fitting_window(self):
         window, is_ok = QtWidgets.QInputDialog.getDouble(
@@ -1649,7 +1647,7 @@ class MeasurementTableModelProxy(QtCore.QSortFilterProxyModel):
                 "is_acceptable", lambda model: model.is_acceptable)
         else:
             self.delete_filter_function("is_acceptable")
-        text = "{} unacceptable".format(("Hide","Show")[hide])
+        text = f"{('Hide', 'Show')[hide]} unacceptable"
         btn.setText(text)
         return None
     def add_view_to_update(self, view):
@@ -1894,7 +1892,7 @@ class MeasurementTableModelBase(QtCore.QAbstractTableModel):
                 else:
                     mystrs = [fmt.format(v) for v in value]
             except ValueError as e:
-                logger.debug("A: {} has fmt {} and failing on {}".format(attr, fmt, value))
+                logger.debug(f"A: {attr} has fmt {fmt} and failing on {value}")
                 mystr = str(value)
             else:
                 mystr = ";".join(mystrs)
@@ -1902,7 +1900,7 @@ class MeasurementTableModelBase(QtCore.QAbstractTableModel):
             try:
                 mystr = fmt.format(value)
             except ValueError as e:
-                logger.debug("B: {} has fmt {} and failing on {}".format(attr, fmt, value))
+                logger.debug(f"B: {attr} has fmt {fmt} and failing on {value}")
                 mystr = str(value)
         return mystr
 
@@ -1987,7 +1985,7 @@ class MeasurementSummaryTableModel(QtCore.QAbstractTableModel):
             return None
         row = np.where(species == self.all_species)[0]
         if len(row) != 1:
-            logger.debug("Invalid species: {} ({})".format(species, self.all_species))
+            logger.debug(f"Invalid species: {species} ({self.all_species})")
             logger.debug("Resetting whole model")
             self.new_session(self.session)
             return None
@@ -2028,11 +2026,11 @@ class MeasurementSummaryTableModel(QtCore.QAbstractTableModel):
         elif col == 2:
             return str(num_models)
         elif col == 3:
-            return "{:.2f}".format(logeps)
+            return f"{logeps:.2f}"
         elif col == 4:
-            return "{:.2f}".format(stdev)
+            return f"{stdev:.2f}"
         elif col == 5:
-            return "{:.2f}".format(XH)
+            return f"{XH:.2f}"
         elif col == 6:
-            return "{:.2f}".format(XFe)
-        raise ValueError("row={} col={} species={}".format(row, col, species))
+            return f"{XFe:.2f}"
+        raise ValueError(f"row={row} col={col} species={species}")

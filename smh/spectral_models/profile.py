@@ -254,7 +254,7 @@ class ProfileFittingModel(BaseSpectralModel):
         parameter_names = list(parameter_names)
 
         # Continuum coefficients.
-        parameter_names += ["c{0}".format(i) \
+        parameter_names += [f"c{i}" \
             for i in range(self.metadata["continuum_order"] + 1)]
 
         # Update the bounds.
@@ -394,8 +394,7 @@ class ProfileFittingModel(BaseSpectralModel):
 
             except:
                 logger.exception(
-                    "Exception raised in fitting atomic transition {0} "\
-                    "on iteration {1}".format(self, iteration))
+                    f"Exception raised in fitting atomic transition {self} on iteration {iteration}")
 
                 if iteration == 0:
                     self.metadata["is_acceptable"] = False
@@ -637,8 +636,7 @@ class ProfileFittingModel(BaseSpectralModel):
                     EQWs[i] = np.nan
         
         if np.any(np.isnan(EQWs)):
-            logger.debug("{:.1f} {:.1f}: {} EQWs are nan".format(self.species[0], self.wavelength,
-                                                             np.sum(np.isnan(EQWs))))
+            logger.debug(f"{self.species[0]:.1f} {self.wavelength:.1f}: {np.sum(np.isnan(EQWs))} EQWs are nan")
         
         # Run a fit to reset the plotting part to the original spectrum
         while True:
@@ -663,13 +661,11 @@ class ProfileFittingModel(BaseSpectralModel):
         if ew_err is not None:
             transitions = LineList.vstack([self.transitions[0], self.transitions[0]])
             transitions["equivalent_width"] = [eqw, eqw + ew_err]
-            failure_message = "Failed to compute abundances for {:.1f} {:.3f}, eqws={:.2f}, {:.2f}".format(
-                self.species[0], self.wavelength, eqw, eqw+ew_err)
+            failure_message = f"Failed to compute abundances for {self.species[0]:.1f} {self.wavelength:.3f}, eqws={eqw:.2f}, {eqw + ew_err:.2f}"
         else:
             transitions = self.transitions.copy()
             transitions["equivalent_width"] = [eqw]
-            failure_message = "Failed to compute abundances for {:.1f} {:.3f}, eqw={:.2f}".format(
-                self.species[0], self.wavelength, eqw)
+            failure_message = f"Failed to compute abundances for {self.species[0]:.1f} {self.wavelength:.3f}, eqw={eqw:.2f}"
             
         try:
             abundances = self.session.rt.abundance_cog(
@@ -692,8 +688,8 @@ class ProfileFittingModel(BaseSpectralModel):
         if eqw is None or ew_err is None: return None
         ew_err *= ew_err_scale*sigma
         abund_err = self._find_abund(ew_err)
-        self.metadata["{}_sigma_abundance_error".format(sigma)] = abund_err
-        self.metadata["{}_sigma_eqw_error".format(sigma)] = ew_err
+        self.metadata[f"{sigma}_sigma_abundance_error"] = abund_err
+        self.metadata[f"{sigma}_sigma_eqw_error"] = ew_err
         return abund_err
         
     def propagate_stellar_parameter_error(self):
@@ -794,7 +790,7 @@ if __name__ == "__main__":
         try:
             foo.fit(spec)
         except:
-            print("failed on {}".format(each))
+            print(f"failed on {each}")
 
     """
 

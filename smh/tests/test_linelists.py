@@ -74,7 +74,7 @@ def test_readwrite_moog(tmp_path, fname=datadir+'/linelists/masseron_linch.txt')
                 continue
             diff = np.sum(np.abs(ll[i][col] - ll2[i][col]))
             assert np.isnan(diff) or diff < .001, \
-                "{} {}".format(ll[i][col], ll2[i][col])
+                f"{ll[i][col]} {ll2[i][col]}"
 def test_writeread(tmp_path, fname=datadir+'/linelists/masseron_linch.txt'):
     ll = LineList.read(fname)
     output_path = str(tmp_path / "line_list.fits")
@@ -87,14 +87,14 @@ def test_writeread(tmp_path, fname=datadir+'/linelists/masseron_linch.txt'):
                 continue
             diff = np.sum(np.abs(ll[i][col] - ll2[i][col]))
             assert np.isnan(diff) or diff < .001, \
-                "{} {}".format(ll[i][col], ll2[i][col])
+                f"{ll[i][col]} {ll2[i][col]}"
 
 def test_exception():
     ll = LineList.read(datadir+'/linelists/complete.list')
     N = len(ll)
     ll2 = LineList.read(datadir+'/linelists/complete.list')
     ll.merge(ll2,skip_equal_loggf=True)
-    assert len(ll) == N, "{} {}".format(len(ll), N)
+    assert len(ll) == N, f"{len(ll)} {N}"
     
     ll2[5]['loggf'] = -3.14159
     ll2[200]['loggf'] = -3.14159

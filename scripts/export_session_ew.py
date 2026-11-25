@@ -13,7 +13,7 @@ if __name__=="__main__":
     assert len(sys.argv)==2,"Must pass in path to session object"
     path = sys.argv[1]
     if not os.path.exists(path):
-        print("{} does not exist".format(path))
+        print(f"{path} does not exist")
         sys.exit()
     print("Extracting equivalent widths from "+path)
     session = Session.load(path)

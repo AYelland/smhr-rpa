@@ -117,11 +117,11 @@ if __name__ == '__main__':
     for hash in session.metadata["line_list"]["hash"]:
         sm.append(smh.spectral_models.ProfileFittingModel(session, [hash]))
     session.metadata['spectral_models'] = sm
-    print("Done! {:.1f}s".format(time.time()-start))
+    print(f"Done! {time.time() - start:.1f}s")
 
     print("Fitting lines..."); start = time.time()
     app.window.chemical_abundances_tab.fit_all()
-    print("Done! {:.1f}s".format(time.time()-start))
+    print(f"Done! {time.time() - start:.1f}s")
     app.window.tabs.setCurrentIndex(4)
 
     print("Measuring lines..."); start = time.time()
@@ -135,7 +135,7 @@ if __name__ == '__main__':
         except KeyError:
             _current_abundances.append(np.nan)
             _current_EW.append(np.nan)
-    print("Done! {:.1f}s".format(time.time()-start))
+    print(f"Done! {time.time() - start:.1f}s")
     
     #print("Measuring uncertainty from session..."); start = time.time()
     #abundances, uncertainties = session.measure_abundances()

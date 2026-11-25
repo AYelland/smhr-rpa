@@ -126,8 +126,7 @@ def equilibrium_state(transitions, columns=("expot", "rew"), group_by="species",
                     yerr = transitions[yerr_column][start_index:end_index]
 
                 except KeyError:
-                    logger.exception("Cannot find yerr column '{}':".format(
-                        yerr_column))
+                    logger.exception(f"Cannot find yerr column '{yerr_column}':")
                     
                     yerr = np.ones(len(y))
             
@@ -429,7 +428,7 @@ def approximate_stellar_jacobian_2(stellar_parameters, *args):
     """ Approximate the Jacobian of the stellar parameters and
     minimisation parameters, based on calculations from the Sun """
 
-    logger.info("Updated approximation of the Jacobian {}".format(stellar_parameters))
+    logger.info(f"Updated approximation of the Jacobian {stellar_parameters}")
 
     teff, logg, vt, feh = stellar_parameters[:4]
     #if np.isnan(teff): teff = 5000.; logger.info("jacobian: teff=nan->5000")
@@ -493,7 +492,7 @@ def element_to_species(element_repr):
     
     element_repr = _debytify(element_repr)
     if not isinstance(element_repr, str):
-        raise TypeError("element must be represented by a string-type {} {}".format(element_repr, type(element_repr)))
+        raise TypeError(f"element must be represented by a string-type {element_repr} {type(element_repr)}")
         
     if element_repr.count(" ") > 0:
         element, ionization = element_repr.split()[:2]
@@ -524,19 +523,19 @@ def element_to_atomic_number(element_repr):
     
     element_repr = _debytify(element_repr)
     if not isinstance(element_repr,  str):
-        raise TypeError("element must be represented by a string-type {} {}".format(element_repr, type(element_repr)))
+        raise TypeError(f"element must be represented by a string-type {element_repr} {type(element_repr)}")
     
     element = element_repr.title().strip().split()[0]
     try:
         index = periodic_table.index(element)
 
     except IndexError:
-        raise ValueError("unrecognized element '{}'".format(element_repr))
+        raise ValueError(f"unrecognized element '{element_repr}'")
     except ValueError:
         try:
             return common_molecule_name2Z[element]
         except KeyError:
-            raise ValueError("unrecognized element '{}'".format(element_repr))
+            raise ValueError(f"unrecognized element '{element_repr}'")
         
 
     return 1 + index
@@ -551,7 +550,7 @@ def species_to_element(species):
     representation of the element and its ionization state """
     
     if not isinstance(species, (float, int)):
-        raise TypeError("species must be represented by a floating point-type {} {}".format(species, type(species)))
+        raise TypeError(f"species must be represented by a floating point-type {species} {type(species)}")
     
     if round(species,1) != species:
         # Then you have isotopes, but we will ignore that
@@ -581,7 +580,7 @@ def elems_isotopes_ion_to_species(elem1,elem2,isotope1,isotope2,ion,as_str=False
     else: isotope1 = str(isotope1).zfill(2)
 
     if elem2.strip()=='': # Atom
-        mystr = "{}.{}{:03}".format(Z1,int(ion-1),int(isotope1))
+        mystr = f"{Z1}.{int(ion - 1)}{int(isotope1):03}"
     else: # Molecule
         #assert ion==1,ion
         Z2 = int(element_to_species(elem2.strip()))
@@ -611,9 +610,9 @@ def elems_isotopes_ion_to_species(elem1,elem2,isotope1,isotope2,ion,as_str=False
                 isotope2 = str(isotope2).zfill(2)
         # Swap if needed
         if Z1 < Z2:
-            mystr = "{}{:02}.{}{}{}".format(Z1,Z2,int(ion-1),isotope1,isotope2)
+            mystr = f"{Z1}{Z2:02}.{int(ion - 1)}{isotope1}{isotope2}"
         else:
-            mystr = "{}{:02}.{}{}{}".format(Z2,Z1,int(ion-1),isotope2,isotope1)
+            mystr = f"{Z2}{Z1:02}.{int(ion - 1)}{isotope2}{isotope1}"
 
     if as_str: return mystr
     return float(mystr)
@@ -636,7 +635,7 @@ def species_to_elems_isotopes_ion(species):
             isotope1 = int(species*1000) - int(species*10)*100
             isotope2 = int(species*100000) - int(species*1000)*100
             if isotope1 == 0 or isotope2 == 0: 
-                raise ValueError("molecule species must have both isotopes specified: {} -> {} {}".format(species,isotope1,isotope2))
+                raise ValueError(f"molecule species must have both isotopes specified: {species} -> {isotope1} {isotope2}")
         # Swap if needed
     else:
         # Element
@@ -653,7 +652,7 @@ def species_to_elems_isotopes_ion(species):
                 print(element)
                 raise e
         ion = len(_ion)
-        assert _ion == 'I'*ion, "{}; {}".format(_ion,ion)
+        assert _ion == 'I'*ion, f"{_ion}; {ion}"
         if species == round(species,1):
             isotope1 = 0
         elif species == round(species,4):
@@ -661,7 +660,7 @@ def species_to_elems_isotopes_ion(species):
         elif species == round(species,3):
             isotope1 = int(species*1000) - int(species*10)*100
         else:
-            raise ValueError("problem determining isotope: {}".format(species))
+            raise ValueError(f"problem determining isotope: {species}")
         elem2 = ''
         isotope2 = 0
     return elem1,elem2,isotope1,isotope2,ion
@@ -841,7 +840,7 @@ def process_session_uncertainties_lines(session, rhomat, minerr=0.001):
             s_old = s
         else:
             print(species,"s did not converge!")
-        print("Final in {} iter: {:.1f} {:.3f}".format(i+1, species, s))
+        print(f"Final in {i + 1} iter: {species:.1f} {s:.3f}")
         tab["e_sys"][ix] = s
         tab["e_tot"][ix] = np.sqrt(s**2 + ex**2)
         
@@ -849,7 +848,7 @@ def process_session_uncertainties_lines(session, rhomat, minerr=0.001):
         sigma_tilde_inv = np.linalg.inv(sigma_tilde)
         w = np.sum(sigma_tilde_inv, axis=1)
         wb = np.sum(sigma_tilde_inv, axis=0)
-        assert np.allclose(w,wb,rtol=1e-6), "Problem in species {:.1f}, Nline={}, e_sys={:.2f}".format(species, len(t), s)
+        assert np.allclose(w,wb,rtol=1e-6), f"Problem in species {species:.1f}, Nline={len(t)}, e_sys={s:.2f}"
         tab["weight"][ix] = w
         
     for col in tab.colnames:
@@ -928,7 +927,7 @@ def process_session_uncertainties_abundancesummary(tab, rhomat):
         w = ttab["weight"]
         finite = np.isfinite(w)
         if finite.sum() != N:
-            print("WARNING: species {:.1f} N={} != finite weights {}".format(species, N, finite.sum()))
+            print(f"WARNING: species {species:.1f} N={N} != finite weights {finite.sum()}")
         x = ttab["logeps"]
         logeps_w = np.sum(w*x)/np.sum(w)
         stdev_w = np.sqrt(np.sum(w*(x-logeps_w)**2)/np.sum(w))
@@ -1019,7 +1018,7 @@ def process_session_uncertainties_abundancesummary_totweight(tab, rhomat):
 
         finite = np.isfinite(w)
         if finite.sum() != N:
-            print("WARNING: species {:.1f} N={} != finite weights {}".format(species, N, finite.sum()))
+            print(f"WARNING: species {species:.1f} N={N} != finite weights {finite.sum()}")
         x = ttab["logeps"]
         logeps_w = np.sum(w*x)/np.sum(w)
         stdev_w = np.sqrt(np.sum(w*(x-logeps_w)**2)/np.sum(w))
@@ -1377,7 +1376,7 @@ def process_session_uncertainties_abundancesummary_oldweight(tab, rhomat=None):
         w = ttab["weight"]
         finite = np.isfinite(w)
         if finite.sum() != N:
-            print("WARNING: species {:.1f} N={} != finite weights {}".format(species, N, finite.sum()))
+            print(f"WARNING: species {species:.1f} N={N} != finite weights {finite.sum()}")
         x = ttab["logeps"]
         logeps_w = np.sum(w*x)/np.sum(w)
         stdev_w = np.sqrt(np.sum(w*(x-logeps_w)**2)/np.sum(w))

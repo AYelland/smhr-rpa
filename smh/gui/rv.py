@@ -205,7 +205,7 @@ class RVTab(QtWidgets.QWidget):
 
         norm_orders = range(1, 10)
         for order in norm_orders:
-            self.norm_order.addItem("{0:.0f}".format(order))
+            self.norm_order.addItem(f"{order:.0f}")
 
 
         # Maximum number of iterations.
@@ -225,7 +225,7 @@ class RVTab(QtWidgets.QWidget):
 
         norm_max_iters = range(1, 10)
         for iteration in norm_max_iters:
-            self.norm_max_iter.addItem("{0:.0f}".format(iteration))
+            self.norm_max_iter.addItem(f"{iteration:.0f}")
 
 
         # Low sigma clipping.
@@ -481,9 +481,9 @@ class RVTab(QtWidgets.QWidget):
         if value is None or (isinstance(value, float) and np.isnan(value)):
             label.setText("—")
         else:
-            text = "{0:+.2f}".format(float(value))
+            text = f"{float(value):+.2f}"
             if correction is not None and np.isfinite(correction):
-                text += " ({0:+.2f})".format(float(correction))
+                text += f" ({float(correction):+.2f})"
             label.setText(text)
 
     def _update_rv_summary(self, rv_dict):
@@ -506,7 +506,7 @@ class RVTab(QtWidgets.QWidget):
             rv_dict.get("barycentric_correction", np.nan))
 
         self.rv_applied.setText(
-            "{0:+.1f}".format(float(rv_dict.get("rv_measured", np.nan))))
+            f"{float(rv_dict.get('rv_measured', np.nan)):+.1f}")
     
     def check_state(self, *args, **kwargs):
         """
@@ -574,7 +574,7 @@ class RVTab(QtWidgets.QWidget):
         # Clear combo box
         self.wl_region.clear()
         for each in rv_dict["wavelength_regions"]:
-            self.wl_region.addItem(u"{0:.0f}-{1:.0f} Å".format(*each))
+            self.wl_region.addItem(f"{each[0]:.0f}-{each[1]:.0f} Å")
 
         # Normalization function.
         norm_functions = [self.norm_function.itemText(i).lower() \
@@ -806,12 +806,12 @@ class RVTab(QtWidgets.QWidget):
         except Exception as exc:
             logger.exception("Cross-correlation failed")
             self.parent.end_operation(
-                "Radial velocity", "Cross-correlation failed: {}".format(exc)
+                "Radial velocity", f"Cross-correlation failed: {exc}"
             )
             return None
 
-        logger.info("rv uncertainty: {:.1f}".format(rv_uncertainty))
-        print("rv uncertainty: {:.1f}".format(rv_uncertainty))
+        logger.info(f"rv uncertainty: {rv_uncertainty:.1f}")
+        print(f"rv uncertainty: {rv_uncertainty:.1f}")
 
         # Update the measured radial velocity in the GUI.
         # self.rv_applied.setText("{0:+.1f}".format(rv))
@@ -825,7 +825,7 @@ class RVTab(QtWidgets.QWidget):
         self.redraw_ccf(refresh=True)
         self.parent.end_operation(
             "Radial velocity",
-            "Cross-correlation completed (RV {:+.1f} km/s)".format(rv)
+            f"Cross-correlation completed (RV {rv:+.1f} km/s)"
         )
 
         return None
@@ -993,7 +993,7 @@ class RVTab(QtWidgets.QWidget):
     def launch_rvregion_dialog(self):
         dialog = RVRegionDialog(self)
         code = dialog.exec()
-        logger.debug("RVRegionDialog Code: {}".format(code))
+        logger.debug(f"RVRegionDialog Code: {code}")
         self._populate_widgets()
         self.draw_template()
         self.update_wl_region()
@@ -1151,7 +1151,7 @@ class RVRegionDialog(QtWidgets.QDialog):
         ## put wavelength regions into the listWidget
         wavelength_regions = self.rv_tab.parent.session.setting(["rv","wavelength_regions"])
         for each in wavelength_regions:
-            self.listWidget.addItem(u"{0:.0f}-{1:.0f} Å".format(*each))
+            self.listWidget.addItem(f"{each[0]:.0f}-{each[1]:.0f} Å")
         self.listWidget.currentItemChanged.connect(self.list_selection_changed)
         self.listWidget.setSortingEnabled(False)
         self.listWidget.setCurrentRow(0)
@@ -1191,11 +1191,13 @@ class RVRegionDialog(QtWidgets.QDialog):
     def save_to_session(self):
         regions = self.get_regions_from_list()
         self.rv_tab.parent.session.metadata["rv"]["wavelength_regions"] = regions
-        logger.debug("Saved wavelength regions to session: {}".format(regions))
+        logger.debug(f"Saved wavelength regions to session: {regions}")
     def save_to_list(self):
         wavelength_region = self.get_wavelength_region()
         if wavelength_region==None: return None
-        self.listWidget.addItem(u"{0:.0f}-{1:.0f} Å".format(*wavelength_region))
+        self.listWidget.addItem(
+            f"{wavelength_region[0]:.0f}-{wavelength_region[1]:.0f} Å"
+        )
 
     def delete_current_line(self):
         self.listWidget.takeItem(self.listWidget.currentRow())

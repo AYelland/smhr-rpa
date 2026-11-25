@@ -214,7 +214,7 @@ def make_synthesis_plot(
     if isinstance(plotdata, spectral_models.SpectralSynthesisModel):
         plotdata = plotdata.export_plot_data(default_err)
     elem, orig_p, logeps_err, model, data = plotdata
-    abund0 = orig_p["log_eps({})".format(elem)]
+    abund0 = orig_p[f"log_eps({elem})"]
     
     # Get proper plotting axes
     if ax is None:
@@ -254,7 +254,7 @@ def make_synthesis_plot(
             
     # Plot no elem model
     noelem_kwargs={'color':'b','linestyle':':','lw':1}
-    noelem_label="No {}".format(elem)
+    noelem_label=f"No {elem}"
     ax.plot(model["wl"], model["f_none"], label=noelem_label, **noelem_kwargs)
     if plot_resid:
         ax_residual.plot(data["wl"], data["r_none"], **noelem_kwargs)
@@ -276,7 +276,7 @@ def make_synthesis_plot(
     
     # Plot fit model
     fit_kwargs={'color':'r','linestyle':'-','lw':1}
-    fit_label=r"A({})={:5.2f}$\pm${:.2f}".format(elem, abund0, logeps_err)
+    fit_label=rf"A({elem})={abund0:5.2f}$\pm${logeps_err:.2f}"
     ax.plot(model["wl"], model["f_fit"], label=fit_label, **fit_kwargs)
     if plot_resid:
         ax_residual.plot(data["wl"], data["r_fit"], **fit_kwargs)

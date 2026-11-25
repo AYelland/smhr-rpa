@@ -70,7 +70,7 @@ class PeriodicTableDialog(QtWidgets.QDialog):
         screen = self.screen() if self.screen() else QtWidgets.QApplication.primaryScreen()
         self.move(screen.geometry().center() - self.rect().center())
         self.setWindowTitle(
-            "Select element{s}".format(s="s" if multiple_select else ""))
+            f"Select element{'s' if multiple_select else ''}")
 
         sp = QtWidgets.QSizePolicy(
             QtWidgets.QSizePolicy.MinimumExpanding, 
@@ -110,10 +110,10 @@ class PeriodicTableDialog(QtWidgets.QDialog):
                     label = QtWidgets.QPushButton(self)
                     label.setMinimumSize(QtCore.QSize(size, size))
                     label.setMaximumSize(QtCore.QSize(size, size))
-                    label.setObjectName("element_{}".format(element))
+                    label.setObjectName(f"element_{element}")
                     label.setFlat(True)
                     label.setText(element)
-                    label.setToolTip("Select or deselect {}.".format(element))
+                    label.setToolTip(f"Select or deselect {element}.")
 
                     if element in selectable_elements:
                         label.clicked.connect(self.toggle_element)

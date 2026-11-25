@@ -378,7 +378,7 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         self.checkbox_continuum = checkbox
         self.combo_continuum = combo
         for i in range(10):
-            self.combo_continuum.addItem("{:.0f}".format(i))
+            self.combo_continuum.addItem(f"{i:.0f}")
         grid.addLayout(checkbox_with_label(checkbox, label), 2, 0, alignment=Left)
         grid.addWidget(combo, 2, 1, alignment=Right)
 
@@ -466,6 +466,17 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         vbox_lhs.setSpacing(0)
         vbox_lhs.setContentsMargins(0,0,0,0)
         hbox, label, line = _create_line_in_hbox(
+            self.tab_synthesis, "Max fit time (s)", 1, 86400, 0,
+            validate_int=True
+        )
+        self.edit_max_fit_time = line
+        self.edit_max_fit_time.setText("60")
+        self.edit_max_fit_time.setToolTip(
+            "Maximum time alloted for each synthesis fit; batch fitting resets the limit for each line."
+        )
+        vbox_lhs.addLayout(hbox)
+
+        hbox, label, line = _create_line_in_hbox(
             self.tab_synthesis, "View Window Range: ( \u00B1 )", -1000, 1000, 1
         )
         self.edit_view_window_2 = line
@@ -483,7 +494,7 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         self.checkbox_continuum_2 = checkbox
         self.combo_continuum_2 = combo
         for i in range(10):
-            self.combo_continuum_2.addItem("{:.0f}".format(i))
+            self.combo_continuum_2.addItem(f"{i:.0f}")
         vbox_lhs.addLayout(hbox)
 
         hbox, label, line = _create_line_in_hbox(
@@ -861,31 +872,35 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         elem = self.filter_combo_box.currentText()
         if elem is None or elem == "" or elem == "All":
             N = self.measurement_model.rowCount()
-            self.element_summary_text.setText("N={} lines".format(N))
+            self.element_summary_text.setText(f"N={N} lines")
             return None
         elif elem == "Synthesized Lines":
             filtered = []
             for line in self.parent.session.spectral_models:
                 if isinstance(line, SpectralSynthesisModel): filtered.append(line)
-            self.element_summary_text.setText("N={} lines".format(len(filtered)))
+            self.element_summary_text.setText(f"N={len(filtered)} lines")
             return None
         elif elem == "EW Lines":
             filtered = []
             for line in self.parent.session.spectral_models:
                 if isinstance(line, ProfileFittingModel): filtered.append(line)
-            self.element_summary_text.setText("N={} lines".format(len(filtered)))
+            self.element_summary_text.setText(f"N={len(filtered)} lines")
             return None
         
         summary_dict = self.parent.session.summarize_spectral_models(organize_by_element=False)
         species = utils.element_to_species(elem)
         if species not in summary_dict:
-            logger.debug("Cannot find species {} in summary_dict (keys={})".format(
-                    species, summary_dict.keys()))
-            self.element_summary_text.setText("ERROR {}".format(species))
+            logger.debug(f"Cannot find species {species} in summary_dict (keys={summary_dict.keys()})")
+            self.element_summary_text.setText(f"ERROR {species}")
         else:
             N, abund, stdev, stderr, XH, XFe = summary_dict[species]
-            text = "N={1} A({0})={2:5.2f} σ({0})={5:4.2f} [{0}/H]={3:5.2f} [{0}/Fe I]={4:5.2f}"
-            text = text.format(elem,N,abund,XH,XFe,stdev)
+            text = (
+                f"N={N} "
+                f"A({elem})={abund:5.2f} "
+                f"\u03C3({elem})={stdev:4.2f} "
+                f"[{elem}/H]={XH:5.2f} "
+                f"[{elem}/Fe I]={XFe:5.2f}"
+            )
             self.element_summary_text.setText(text)
         
         return None
@@ -930,7 +945,7 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
                 try:
                     res = spectral_model.fit()
                 except (ValueError, RuntimeError, TypeError) as e:
-                    logger.info("Fitting error: {}".format(spectral_model))
+                    logger.info(f"Fitting error: {spectral_model}")
         # If none are acceptable, then fit all
         if num_unacceptable == self.full_measurement_model.rowCount(None):
             logger.info("Found no acceptable spectral models, fitting all!")
@@ -946,7 +961,7 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
                     try:
                         res = spectral_model.fit()
                     except (ValueError, RuntimeError, TypeError) as e:
-                        logger.info("Fitting error: {}".format(spectral_model))
+                        logger.info(f"Fitting error: {spectral_model}")
                         logger.debug(e)
 
         self.measurement_model.endResetModel()
@@ -998,17 +1013,36 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
                 spectral_model.metadata["zero_abundance"] = [x,y]
     
 
+    def _get_synthesis_max_fit_time(self):
+        try:
+            max_fit_time = int(self.edit_max_fit_time.text())
+        except ValueError as exc:
+            raise ValueError(
+                "Enter a positive maximum synthesis fit time in seconds."
+            ) from exc
+        if max_fit_time <= 0:
+            raise ValueError(
+                "Enter a positive maximum synthesis fit time in seconds."
+            )
+        return max_fit_time
+
     def fit_one(self):
         """
         Fit the currently selected spectral model.
         """
         spectral_model, proxy_index, index = self._get_selected_model(True)
         if spectral_model is None: return None
+        max_fit_time = None
+        if isinstance(spectral_model, SpectralSynthesisModel):
+            try:
+                max_fit_time = self._get_synthesis_max_fit_time()
+            except ValueError as e:
+                self.parent.statusbar.showMessage(str(e), 5000)
+                return None
+
         self.btn_fit_synth.setEnabled(False)
         self.parent.statusbar.showMessage(
-            "Fitting synthesis model at {:.5f} Angstroms...".format(
-                spectral_model.wavelength
-            )
+            f"Fitting synthesis model at {spectral_model.wavelength:.5f} Angstroms..."
         )
         QtWidgets.QApplication.processEvents()
 
@@ -1018,9 +1052,18 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
 
         try:
             if isinstance(spectral_model, SpectralSynthesisModel):
-                res = spectral_model.fit(progress_callback=progress_callback)
+                res = spectral_model.fit(
+                    progress_callback=progress_callback,
+                    max_fit_time=max_fit_time)
             else:
                 res = spectral_model.fit()
+        except TimeoutError as e:
+            logger.info(f"Synthesis fit timed out: {e}")
+            self.parent.statusbar.showMessage(
+                f"Fit timed out after {max_fit_time} seconds; previous result kept.",
+                5000
+            )
+            return None
         except (ValueError, RuntimeError, TypeError) as e:
             logger.info(f"Fitting error: {spectral_model}")
             logger.info(e)
@@ -1236,8 +1279,8 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
             self.opt_tabs.setCurrentIndex(0)
 
             # Increase view window by 2 percent for ease of masking edges
-            self.edit_view_window.setText("{}".format(selected_model.metadata["window"]*1.02))
-            self.edit_fit_window.setText("{}".format(selected_model.metadata["window"]))
+            self.edit_view_window.setText(f"{selected_model.metadata['window'] * 1.02}")
+            self.edit_fit_window.setText(f"{selected_model.metadata['window']}")
 
             # Continuum order.
             continuum_order = selected_model.metadata["continuum_order"]
@@ -1257,7 +1300,7 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
             else:
                 self.checkbox_vrad_tolerance.setChecked(True)
                 self.edit_vrad_tolerance.setEnabled(True)
-                self.edit_vrad_tolerance.setText("{}".format(vrad_tolerance))
+                self.edit_vrad_tolerance.setText(f"{vrad_tolerance}")
 
             # Wavelength tolerance
             tolerance = selected_model.metadata.get("wavelength_tolerance", None)
@@ -1267,7 +1310,7 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
             else:
                 self.checkbox_wavelength_tolerance.setChecked(True)
                 self.edit_wavelength_tolerance.setText(
-                    "{}".format(tolerance))
+                    f"{tolerance}")
 
             self.checkbox_use_central_weighting.setChecked(
                 selected_model.metadata["central_weighting"])
@@ -1276,10 +1319,8 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
                 ["gaussian", "lorentzian", "voigt"].index(
                     selected_model.metadata["profile"]))
 
-            self.edit_detection_sigma.setText("{}".format(
-                selected_model.metadata["detection_sigma"]))
-            self.edit_detection_pixels.setText("{}".format(
-                selected_model.metadata["detection_pixels"]))
+            self.edit_detection_sigma.setText(f"{selected_model.metadata['detection_sigma']}")
+            self.edit_detection_pixels.setText(f"{selected_model.metadata['detection_pixels']}")
 
             try:
                 # HACK
@@ -1309,7 +1350,7 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
             self.opt_tabs.setCurrentIndex(1)
 
             #self.edit_view_window_2.setText("{}".format(selected_model.metadata["window"]))
-            self.edit_fit_window_2.setText("{}".format(selected_model.metadata["window"]))
+            self.edit_fit_window_2.setText(f"{selected_model.metadata['window']}")
 
             # Continuum order.
             continuum_order = selected_model.metadata["continuum_order"]
@@ -1323,7 +1364,7 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
                 self.combo_continuum_2.setCurrentIndex(continuum_order)
                 self.edit_manual_continuum.setEnabled(False)
             self.edit_manual_continuum.setText(
-                "{}".format(selected_model.metadata["manual_continuum"]))
+                f"{selected_model.metadata['manual_continuum']}")
 
             # Radial velocity tolerance.
             vrad_tolerance = selected_model.metadata.get("velocity_tolerance", None)
@@ -1334,12 +1375,12 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
             else:
                 self.checkbox_vrad_tolerance_2.setChecked(True)
                 self.edit_vrad_tolerance_2.setEnabled(True)
-                self.edit_vrad_tolerance_2.setText("{}".format(vrad_tolerance))
+                self.edit_vrad_tolerance_2.setText(f"{vrad_tolerance}")
                 self.edit_manual_rv.setEnabled(False)
-            self.edit_manual_rv.setText("{:.4f}".format(selected_model.metadata["manual_rv"]))
+            self.edit_manual_rv.setText(f"{selected_model.metadata['manual_rv']:.4f}")
 
             self.edit_initial_abundance_bound.setText(
-                "{}".format(selected_model.metadata["initial_abundance_bounds"]))
+                f"{selected_model.metadata['initial_abundance_bounds']}")
             
             if selected_model.metadata["smoothing_kernel"]:
                 self.checkbox_model_smoothing.setChecked(True)
@@ -1348,7 +1389,7 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
                 self.checkbox_model_smoothing.setChecked(False)
                 self.edit_manual_smoothing.setEnabled(True)
             self.edit_manual_smoothing.setText(
-                "{:.4f}".format(selected_model.metadata["manual_sigma_smooth"]))
+                f"{selected_model.metadata['manual_sigma_smooth']:.4f}")
 
             # sigma smooth tolerance needs implementing.
             self.synth_abund_table_model.load_new_model(selected_model)
@@ -1670,16 +1711,15 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         try:
             fitted_result = selected_model.metadata["fitted_result"]
         except KeyError:
-            logger.info("Run at least one fit before setting abundances of "
-                  "fitted element {}!".format(elem))
+            logger.info(f"Run at least one fit before setting abundances of fitted element {elem}!")
         else:
             for i,elem in enumerate(selected_model.elements):
                 try:
                     abund = summary_dict[elem][1]
                 except KeyError:
-                    logger.warning("No abundance found for {}, using nan".format(elem))
+                    logger.warning(f"No abundance found for {elem}, using nan")
                     abund = np.nan
-                key = "log_eps({})".format(elem)
+                key = f"log_eps({elem})"
                 fitted_result[0][key] = abund
                 fitted_result[2]["abundances"][i] = abund
 
@@ -1704,8 +1744,8 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         if extra_abundances is not None:
             export_names.extend(
                 (
-                    "Delta synthesis {}".format(i),
-                    self.parent._default_filename("synthesis{}.txt".format(i))
+                    f"Delta synthesis {i}",
+                    self.parent._default_filename(f"synthesis{i}.txt")
                 )
                 for i, abundances in enumerate(extra_abundances, 1)
                 if abundances
@@ -1725,7 +1765,7 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
             for label, filename in export_names
         ]
         file_list = "\n".join(
-            "  {}: {}".format(label, os.path.basename(path))
+            f"  {label}: {os.path.basename(path)}"
             for label, path in default_paths
         )
         message = QtWidgets.QMessageBox(self)
@@ -1755,7 +1795,7 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
                 default_paths[:4], filters
             ):
                 path, _ = QtWidgets.QFileDialog.getSaveFileName(
-                    self, "Enter {} output filename".format(label.lower()),
+                    self, f"Enter {label.lower()} output filename",
                     default_path, file_filter
                 )
                 if not path:
@@ -1763,7 +1803,7 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
                 paths.append(path)
             for label, default_path in default_paths[4:]:
                 path, _ = QtWidgets.QFileDialog.getSaveFileName(
-                    self, "Enter {} output filename".format(label.lower()),
+                    self, f"Enter {label.lower()} output filename",
                     default_path, "Text file (*.txt);;All files (*)"
                 )
                 if not path:
@@ -1799,11 +1839,17 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
                 Spectrum1D(x, y, np.ones(len(x))).write(delta_path)
         exported_paths = [synth_path, data_path, param_path, linelist_path]
         exported_paths.extend(path for _, path, _ in delta_paths)
-        logger.info("Exported to {}".format(", ".join(exported_paths)))
+        logger.info(f"Exported to {', '.join(exported_paths)}")
         return
     
     # E. Holmbeck added
     def clicked_fit_all_synth(self, skip_message=False):
+        try:
+            max_fit_time = self._get_synthesis_max_fit_time()
+        except ValueError as e:
+            self.parent.statusbar.showMessage(str(e), 5000)
+            return None
+
         self.parent.begin_operation(
             "Synthesis fitting", "Preparing synthesis batch"
         )
@@ -1832,29 +1878,39 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         start_time = time.time()
         self.parent.report_stage(
             "Synthesis fitting",
-            "Re-fitting {} synthesis model{}".format(
-                num_models, "" if num_models == 1 else "s"
-            )
+            f"Re-fitting {num_models} synthesis model{'' if num_models == 1 else 's'}"
         )
         # TODO: HACKY!
         row_count = -1
+        attempted = 0
         completed = 0
+        timed_out = 0
         for sm in self.parent.session.metadata.get("spectral_models", []):
             row_count+=1
             if not isinstance(sm, SpectralSynthesisModel): continue
             if sm.is_acceptable!=self.acceptables_only: continue
+            attempted += 1
             self.parent.report_stage(
                 "Synthesis fitting",
-                "Re-fitting model {} of {} at {:.5f} Angstroms".format(
-                    completed + 1, num_models, sm.wavelength
-                )
+                f"Re-fitting model {attempted} of {num_models} at {sm.wavelength:.2f} Angstroms"
             )
+            print(f"Re-fitting model {attempted} of {num_models} at {sm.wavelength:.2f} Angstroms")
             self.clicked_btn_update_abund_table(row=row_count)
             try:
-                res = sm.fit()
+                res = sm.fit(max_fit_time=max_fit_time)
             except ValueError as e:
                 logger.info("Please have at least one abundance for an element, otherwise, I'll skip it!")
                 logger.info(e)
+                continue
+            except TimeoutError as e:
+                timed_out += 1
+                logger.info(
+                    f"Synthesis fit timed out at {sm.wavelength:.5f} Angstroms: {e}"
+                )
+                self.parent.report_stage(
+                    "Synthesis fitting",
+                    f"Timed out at {sm.wavelength:.5f} Angstroms; continuing batch"
+                )
                 continue
             except RuntimeError as e:
                 logger.info("Fitting error")
@@ -1879,13 +1935,19 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
             time_string += f"{minutes:.0f} minutes and "
         time_string += f"{np.around(seconds,0):.0f} seconds"
         
-        QtWidgets.QMessageBox.information(self,
-            "Done!", f"Done! That took {time_string:}.")
+        timeout_summary = (
+            f" {timed_out} model(s) timed out." if timed_out else ""
+        )
+        QtWidgets.QMessageBox.information(
+            self, "Done!", f"Done! That took {time_string}.{timeout_summary}"
+        )
         
         self.acceptables_only = True
+        batch_message = f"Synthesis batch completed ({completed})"
+        if timed_out:
+            batch_message += f"; {timed_out} timed out"
         self.parent.end_operation(
-            "Synthesis fitting",
-            "Synthesis batch completed ({})".format(completed)
+            "Synthesis fitting", batch_message
         )
         return None
 
@@ -2062,17 +2124,17 @@ class SynthesisAbundanceTableModel(QtCore.QAbstractTableModel):
             logeps = np.nan
         else:
             fitted_result = self.spectral_model.metadata["fitted_result"]
-            key = "log_eps({})".format(elem)
-            assert key in fitted_result[0], "{} {}".format(key,fitted_result[0])
+            key = f"log_eps({elem})"
+            assert key in fitted_result[0], f"{key} {fitted_result[0]}"
             logeps = fitted_result[0][key]
         
         if index.column()==1:
-            return "{:.3f}".format(logeps)
+            return f"{logeps:.3f}"
         elif index.column()==2:
-            return "{:.3f}".format(logeps-solar_composition(elem)-self.parent.FeH)
+            return f"{logeps - solar_composition(elem) - self.parent.FeH:.3f}"
         elif (index.column()==3) or (index.column()==4):
             if (elem not in self.extra_abundances) or (self.extra_abundances[elem][index.column()-3] is None): return ""
-            return "{:.3f}".format(self.extra_abundances[elem][index.column()-3])
+            return f"{self.extra_abundances[elem][index.column() - 3]:.3f}"
         return None
     
     def headerData(self, col, orientation, role):
@@ -2135,7 +2197,7 @@ class SynthesisAbundanceTableModel(QtCore.QAbstractTableModel):
                 logger.info("Run at least one fit before setting abundances!")
                 return False
             else:
-                key = "log_eps({})".format(elem)
+                key = f"log_eps({elem})"
                 if index.column() == 1:
                     pass #value = value
                 elif index.column() == 2:

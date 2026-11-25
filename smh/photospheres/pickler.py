@@ -41,8 +41,7 @@ def pickle_photospheres(photosphere_filenames, kind, meta=None):
     try:
         parser = parsers[kind.lower()]
     except KeyError:
-        raise ValueError("don't recognise photosphere kind '{0}'; available kinds"
-            " are {1}".format(kind, ", ".join(parsers.keys())))
+        raise ValueError(f"don't recognise photosphere kind '{kind}'; available kinds are {', '.join(parsers.keys())}")
 
     _, parameter_names = parser.parse_filename(photosphere_filenames[0], True)
 
@@ -57,8 +56,7 @@ def pickle_photospheres(photosphere_filenames, kind, meta=None):
     _, idx = np.unique(_, return_index=True)
     
     if idx.size != parameters.size:
-        raise ValueError("{} duplicate stellar parameters found".format(
-            parameters.size - idx.size))
+        raise ValueError(f"{parameters.size - idx.size} duplicate stellar parameters found")
 
     # Now sort the array by the left most columns. Keep track of the indices
     # because we will load the photospheres in this order.
@@ -91,13 +89,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     # Find the files:
-    photosphere_filenames = glob("{}/*".format(args.directory))
-    print("Found {0} files in {1}".format(len(photosphere_filenames),
-        args.directory))
+    photosphere_filenames = glob(f"{args.directory}/*")
+    print(f"Found {len(photosphere_filenames)} files in {args.directory}")
     pickled_data = pickle_photospheres(photosphere_filenames, args.kind)
 
     with open(args.pickle_filename, "wb") as fp:
         pickle.dump(pickled_data, fp, -1)
-    print("Pickled {0} photospheres from {1} to {2}".format(args.kind,
-        args.directory, args.pickle_filename))
+    print(f"Pickled {args.kind} photospheres from {args.directory} to {args.pickle_filename}")
 

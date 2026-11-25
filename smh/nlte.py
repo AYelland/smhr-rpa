@@ -74,8 +74,7 @@ class ApproximateNLTECorrections(ApproximateNLTECorrectionsBase):
 
         if len(self._paths) < self._minimum_paths:
             raise ValueError(
-                "could not find enough computed corrections: ({} < {})".format(
-                    len(self._paths), self._minimum_paths))
+                f"could not find enough computed corrections: ({len(self._paths)} < {self._minimum_paths})")
 
         # Load the gridpoints
         self._grid = []

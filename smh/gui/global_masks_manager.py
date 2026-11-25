@@ -247,7 +247,7 @@ class GlobalMaskEditorDialog(QtWidgets.QDialog):
         current = self.profile_combo.currentText()
         name, ok = QtWidgets.QInputDialog.getText(
             self, "Duplicate profile", "New profile name:",
-            text="{}_copy".format(current))
+            text=f"{current}_copy")
         if not ok or not name:
             return
         if name in self._masks:
@@ -283,7 +283,7 @@ class GlobalMaskEditorDialog(QtWidgets.QDialog):
         current = self.profile_combo.currentText()
         response = QtWidgets.QMessageBox.question(
             self, "Delete profile",
-            "Delete the profile '{}'? This cannot be undone.".format(current),
+            f"Delete the profile '{current}'? This cannot be undone.",
             QtWidgets.QMessageBox.StandardButton.Yes
                 | QtWidgets.QMessageBox.StandardButton.No)
         if response != QtWidgets.QMessageBox.StandardButton.Yes:
@@ -303,8 +303,7 @@ class GlobalMaskEditorDialog(QtWidgets.QDialog):
                     if start >= end:
                         QtWidgets.QMessageBox.warning(
                             self, "Edit global masks",
-                            "In profile '{}', region [{}, {}] has start "
-                            ">= end.".format(name, start, end))
+                            f"In profile '{name}', region [{start}, {end}] has start >= end.")
                         return
         self.accept()
 

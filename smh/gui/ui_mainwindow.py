@@ -71,7 +71,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
         except (AttributeError, KeyError, TypeError):
             star_name = ""
         star_name = re.sub(r'[\\/:*?"<>|]+', "_", star_name).strip(" ._")
-        return "{}_{}".format(star_name, filename) if star_name else filename
+        return f"{star_name}_{filename}" if star_name else filename
 
     def __init_menus__(self):
         """
@@ -191,8 +191,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
         export_menu.addAction(self._menu_export_spectral_model_measurements)
 
         self.statusbar = QtWidgets.QStatusBar(self)
-        self._default_statusbar_message = "Spectroscopy Made Harder v{} ({})"\
-            .format(smh.__version__, smh.__git_status__)
+        self._default_statusbar_message = f"Spectroscopy Made Harder v{smh.__version__} ({smh.__git_status__})"
         self.statusbar.showMessage(self._default_statusbar_message)
         self.setStatusBar(self.statusbar)
 
@@ -200,7 +199,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
 
     def report_stage(self, task, message, timeout=0):
         """Report a high-level operation stage in the status bar and log."""
-        stage = "{}: {}".format(task, message)
+        stage = f"{task}: {message}"
         logger.debug(stage)
         self.statusbar.showMessage(stage, timeout)
         QtWidgets.QApplication.processEvents()
@@ -415,7 +414,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             self.save_session_as()
             return
 
-        logger.info("Saving to {}".format(self.session_path))
+        logger.info(f"Saving to {self.session_path}")
         self.session.save(self.session_path, overwrite=True)
         return None
 
@@ -452,7 +451,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             s.redshift(v=v)
             spectra.append(s)
 
-        labels = ["Order {}".format(i) for i in range(1, 1 + len(spectra))]
+        labels = [f"Order {i}" for i in range(1, 1 + len(spectra))]
         
         # Normalized spectrum?
         if hasattr(self.session, "normalized_spectrum"):
@@ -503,7 +502,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
         print("species   N logeps  err [X/H] [X/Fe]")
         for key in keys:
             num_models, logeps, stdev, stderr, XH, XFe = summary_dict[key]
-            print("{:7.1f} {:3} {:6.2f} {:4.2f} {:5.2f} {:6.2f}".format(key,num_models,logeps,stdev,XH,XFe))
+            print(f"{key:7.1f} {num_models:3} {logeps:6.2f} {stdev:4.2f} {XH:5.2f} {XFe:6.2f}")
 
     def export_abundance_table(self):
         if self.session is None: return

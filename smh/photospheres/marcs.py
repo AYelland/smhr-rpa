@@ -66,9 +66,7 @@ class Interpolator(BaseInterpolator):
             # Ok, switch geometry and try again.
             new_geometry = (1, 0)[geometry > 0]
             human_name = ["plane-parallel", "spherical"] # 1 = spherical
-            logger.exception("Failed to produce photosphere with {0} geometry "\
-                "at parameters {1}. Trying a {2} photosphere..".format(
-                    human_name[geometry], point, human_name[new_geometry]))
+            logger.exception(f"Failed to produce photosphere with {human_name[geometry]} geometry at parameters {point}. Trying a {human_name[new_geometry]} photosphere..")
 
             p = list(point) + [new_geometry]
             return super(self.__class__, self).interpolate(*p, **kwargs)

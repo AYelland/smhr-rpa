@@ -332,7 +332,7 @@ def corrections(lon, lat, alt, ra, dec, mjd, bcv_shift=None,
 
     # Precess the coordinates to the current epoch
     coordinate = coord.SkyCoord(ra, dec, frame="fk5").transform_to(
-        coord.FK5(equinox="J{}".format(epoch)))
+        coord.FK5(equinox=f"J{epoch}"))
 
     # Convert geodetic latitude into geocentric latitude to correct for rotation
     # of the Earth
@@ -430,8 +430,7 @@ def corrections_from_headers(headers, include_geocentric=False):
 
         origin = origin.strip().lower()
         if origin not in observatories_dictionary:
-            raise KeyError("could not find {} in the observatory dictionary"\
-                .format(origin))
+            raise KeyError(f"could not find {origin} in the observatory dictionary")
 
         observatory = observatories_dictionary[origin]
         alt_obs = observatory["elevation"]
@@ -453,10 +452,10 @@ def corrections_from_headers(headers, include_geocentric=False):
     # Time of observation.
     # Try to get the mid-point directly.
     try:
-        mjd = Time("{0}T{1}".format(headers["UTMID"], headers["UT-MID"])).mjd
+        mjd = Time(f"{headers['UTMID']}T{headers['UT-MID']}").mjd
     except KeyError:
         try:
-            mjd = Time("{0}T{1}".format(headers["DATE-OBS"], headers["UT-MID"])).mjd
+            mjd = Time(f"{headers['DATE-OBS']}T{headers['UT-MID']}").mjd
         except KeyError:
             mjd = None
         
@@ -471,11 +470,9 @@ def corrections_from_headers(headers, include_geocentric=False):
             else:
                 utstart_key = [_ for _ in ("UT-START", "UT-TIME", "UT") if _ in headers][0]
                 try:
-                    ut_start = Time("{0}T{1}".format(headers[utdate_key].replace(":", "-"),\
-                        headers[utstart_key]), format="isot", scale="utc")
+                    ut_start = Time(f"{headers[utdate_key].replace(':', '-')}T{headers[utstart_key]}", format="isot", scale="utc")
                 except:
-                    ut_start = Time("{0}T{1}".format(headers[utdate_key].replace("/", "-"),\
-                        headers[utstart_key]), format="isot", scale="utc")
+                    ut_start = Time(f"{headers[utdate_key].replace('/', '-')}T{headers[utstart_key]}", format="isot", scale="utc")
             
         except IndexError:
             raise KeyError("cannot find time keys: UTSTART/UTDATE")          
@@ -483,11 +480,9 @@ def corrections_from_headers(headers, include_geocentric=False):
         try:
             utend_key = [_ for _ in ("UTEND", "UT-END") if _ in headers][0]
             try:
-                ut_end = Time("{0}T{1}".format(headers[utdate_key].replace(":", "-"),
-                    headers[utend_key]), format="isot", scale="utc")
+                ut_end = Time(f"{headers[utdate_key].replace(':', '-')}T{headers[utend_key]}", format="isot", scale="utc")
             except:
-                ut_end = Time("{0}T{1}".format(headers[utdate_key].replace("/", "-"),
-                    headers[utend_key]), format="isot", scale="utc")
+                ut_end = Time(f"{headers[utdate_key].replace('/', '-')}T{headers[utend_key]}", format="isot", scale="utc")
         except IndexError:
             try:
                 exp_time = headers['EXPTIME']

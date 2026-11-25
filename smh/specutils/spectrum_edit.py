@@ -53,13 +53,11 @@ class Spectrum1D(object):
         
         if flux.size != dispersion.size:
             raise ValueError(
-                "dispersion and flux arrays must have the same "
-                "size ({0} != {1})".format(dispersion.size, flux.size, ))
+                f"dispersion and flux arrays must have the same size ({dispersion.size} != {flux.size})")
 
         if ivar.size != dispersion.size:
             raise ValueError(
-                "dispersion and ivar arrays must have the same "
-                "size ({0} != {1})".format(dispersion.size, ivar.size, ))
+                f"dispersion and ivar arrays must have the same size ({dispersion.size} != {ivar.size})")
 
         self.metadata = metadata or {}
 
@@ -109,7 +107,7 @@ class Spectrum1D(object):
         """
 
         if not os.path.exists(path):
-            raise IOError("filename '{}' does not exist".format(path))
+            raise IOError(f"filename '{path}' does not exist")
 
         # Try multi-spec first since this is currently the most common use case.
         methods = (
@@ -132,7 +130,7 @@ class Spectrum1D(object):
                     for d, f, i in zip(dispersion, flux, ivar)]
                 break
         else:
-            raise ValueError("cannot read spectrum from path {}".format(path))
+            raise ValueError(f"cannot read spectrum from path {path}")
 
         # If it's a single order, just return that instead of a 1-length list.
         orders = orders if len(orders) > 1 else orders[0]
@@ -289,8 +287,7 @@ class Spectrum1D(object):
             noise_ext = ivar_ext or 2
 
             logger.info(
-                "Recognized CarPy product. Using zero-indexed flux/noise "
-                "extensions (bands) {}/{}".format(flux_ext, noise_ext))
+                f"Recognized CarPy product. Using zero-indexed flux/noise extensions (bands) {flux_ext}/{noise_ext}")
 
             flux = image[0].data[flux_ext]
             ivar = image[0].data[noise_ext]**(-2)
@@ -300,8 +297,7 @@ class Spectrum1D(object):
             noise_ext = ivar_ext or -1
 
             logger.info(
-                "Recognized APO product. Using zero-indexed flux/noise "
-                "extensions (bands) {}/{}".format(flux_ext, noise_ext))
+                f"Recognized APO product. Using zero-indexed flux/noise extensions (bands) {flux_ext}/{noise_ext}")
 
             flux = image[0].data[flux_ext]
             ivar = image[0].data[noise_ext]**(-2)
@@ -392,8 +388,7 @@ class Spectrum1D(object):
                     break
 
             else:
-                raise KeyError("could not find any dispersion key: {}".format(
-                    ", ".join(dispersion_keys)))
+                raise KeyError(f"could not find any dispersion key: {', '.join(dispersion_keys)}")
 
             flux_keys = ("flux", "SPECTRUM[FLUX]")
             for key in flux_keys:
@@ -404,8 +399,7 @@ class Spectrum1D(object):
                 else:
                     break
             else:
-                raise KeyError("could not find any flux key: {}".format(
-                    ", ".join(flux_keys)))
+                raise KeyError(f"could not find any flux key: {', '.join(flux_keys)}")
 
             # Try ivar, then error, then variance.
             try:
@@ -580,7 +574,9 @@ class Spectrum1D(object):
                         hdu.header[key] = value
                     except ValueError:
                         #logger.warning("Could not save header key/value combination: %s = %s" % (key, value, ))
-                        print("Could not save header key/value combination: %s = %s".format(key, value))
+                        print(
+                            f"Could not save header key/value combination: {key} = {value}"
+                        )
                 hdulist = fits.HDUList([hdu,hdu2])
                 hdulist.writeto(filename, output_verify=output_verify, clobber=clobber)
                 return
@@ -701,7 +697,7 @@ class Spectrum1D(object):
 
         available = ['flat', 'hanning', 'hamming', 'bartlett', 'blackman']
         if window not in available:
-            raise ValueError("window is one of {}".format(", ".join(available)))
+            raise ValueError(f"window is one of {', '.join(available)}")
 
 
         s = np.r_[self.flux[window_len-1:0:-1], self.flux, self.flux[-1:-window_len:-1]]
@@ -971,8 +967,7 @@ class Spectrum1D(object):
 
 
             else:
-                raise ValueError("Unknown function type: only spline or poly "\
-                    "available ({} given)".format(function))
+                raise ValueError(f"Unknown function type: only spline or poly available ({function} given)")
             
             difference = continuum - self.flux
             sigma_difference = difference \
@@ -1124,7 +1119,7 @@ def compute_dispersion(aperture, beam, dispersion_type, dispersion_start,
             raise ValueError("function type required for non-linear mapping")
         elif function_type not in range(1, 7):
             raise ValueError(
-                "function type {0} not recognised".format(function_type))
+                f"function type {function_type} not recognised")
 
         assert Pmax == int(Pmax), Pmax; Pmax = int(Pmax)
         assert Pmin == int(Pmin), Pmin; Pmin = int(Pmin)
@@ -1194,7 +1189,7 @@ def compute_dispersion(aperture, beam, dispersion_type, dispersion_start,
 
     else:
         raise ValueError(
-            "dispersion type {0} not recognised".format(dispersion_type))
+            f"dispersion type {dispersion_type} not recognised")
 
     # Apply redshift correction.
     dispersion = weight * (dispersion + offset) / (1 + redshift)

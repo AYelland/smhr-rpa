@@ -52,10 +52,10 @@ class BaseSpectralModel(object):
         # Create a _repr_wavelength property.
         if len(self.transitions) == 1:
             self._repr_wavelength \
-                = "{0:.1f}".format(self.transitions["wavelength"][0])
+                = f"{self.transitions['wavelength'][0]:.1f}"
         else:
             self._repr_wavelength \
-                = "~{0:.0f}".format(np.mean(self.transitions["wavelength"]))
+                = f"~{np.mean(self.transitions['wavelength']):.0f}"
         
         return None
 

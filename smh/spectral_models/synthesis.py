@@ -14,6 +14,7 @@ import itertools
 import numpy as np
 import scipy.optimize as op
 import scipy.interpolate
+from time import monotonic
 from collections import OrderedDict
 from scipy.ndimage import gaussian_filter
 from scipy import stats
@@ -25,8 +26,8 @@ from smh.photospheres.abundances import asplund_2009 as solar_composition
 # HACK TODO REVISIT SOLAR SCALE: Read from session defaults?
 from astropy.table import Table
 
-logger = logging.getLogger(__name__)
 
+logger = logging.getLogger(__name__)
 
 def _fix_rt_abundances(rt_abundances):
     rt_abundances = rt_abundances.copy()
@@ -36,7 +37,8 @@ def _fix_rt_abundances(rt_abundances):
     return rt_abundances
     
 def approximate_spectral_synthesis(model, centroids, bounds, rt_abundances={},
-                                   isotopes={}, progress_callback=None):
+                                   isotopes={}, progress_callback=None,
+                                   timeout_callback=None):
 
     # Generate spectra at +/- the initial bounds. For all elements.
     species \
@@ -61,10 +63,7 @@ def approximate_spectral_synthesis(model, centroids, bounds, rt_abundances={},
         batch_number = i + 1
         batch_count = 1 + int(K / M)
         batch_message = (
-            "Generating approximation grid {:.5f} "
-            "(batch {} of {})".format(
-                model.wavelength, batch_number, batch_count
-            )
+            f"Generating approximation grid {model.wavelength:.5f} (batch {batch_number} of {batch_count})"
         )
         if progress_callback is not None:
             progress_callback(batch_message)
@@ -78,11 +77,14 @@ def approximate_spectral_synthesis(model, centroids, bounds, rt_abundances={},
 		
         if 'moog_opts' not in model.metadata:
             model.metadata['moog_opts'] = {}
+        moog_opts = model.metadata['moog_opts'].copy()
+        if timeout_callback is not None:
+            moog_opts["timeout_callback"] = timeout_callback
         spectra = model.session.rt.synthesize(
             model.session.stellar_photosphere, 
             model.transitions, abundances=abundances,
             isotopes=isotopes,
-            twd=model.session.twd, **model.metadata['moog_opts']) # TODO other kwargs?
+            twd=model.session.twd, **moog_opts) # TODO other kwargs?
         dispersion = spectra[0][0]
         if fluxes is None:
             fluxes = np.nan * np.ones((K, dispersion.size))
@@ -104,7 +106,6 @@ def approximate_spectral_synthesis(model, centroids, bounds, rt_abundances={},
     assert np.isfinite(call(*centroids)[1]).all()
     
     return call
-
 
 class SpectralSynthesisModel(BaseSpectralModel):
 
@@ -244,14 +245,13 @@ class SpectralSynthesisModel(BaseSpectralModel):
         for element in elements:
             # Is the element real?
             if element not in utils.periodic_table:
-                raise ValueError("element '{}' is not valid".format(element))
+                raise ValueError(f"element '{element}' is not valid")
 
             # Is it in the transition list?
             if  element not in transitions["elem1"] \
             and element not in transitions["elem2"]:
                 raise ValueError(
-                    "element '{0}' does not appear in the transition list"\
-                        .format(element))
+                    f"element '{element}' does not appear in the transition list")
 
         return elements
 
@@ -347,7 +347,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
 
         # Abundances of different elements to fit simultaneously.
         parameter_names.extend(
-            ["log_eps({0})".format(e) for e in self.metadata["elements"]])
+            [f"log_eps({e})" for e in self.metadata["elements"]])
 
         # Radial velocity?
         vt = abs(self.metadata["velocity_tolerance"] or 0)
@@ -357,7 +357,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
             bounds["vrad"] = [rv_mid-vt, rv_mid+vt]
 
         # Continuum coefficients?
-        parameter_names += ["c{0}".format(i) \
+        parameter_names += [f"c{i}" \
             for i in range(self.metadata["continuum_order"] + 1)]
 
         # Gaussian smoothing kernel?
@@ -372,7 +372,8 @@ class SpectralSynthesisModel(BaseSpectralModel):
         return True
 
 
-    def fit(self, spectrum=None, penalty_function=None, **kwargs):
+    def fit(self, spectrum=None, penalty_function=None, max_fit_time=None,
+            **kwargs):
         """
         Fit a synthesised model spectrum to the observed spectrum.
 
@@ -384,17 +385,45 @@ class SpectralSynthesisModel(BaseSpectralModel):
         :param penalty_function: [optional]
             A function of the form penalty_function(params) [not *params]
             to penalize the parameters. Can be used to make a prior on some parameter.
+
+        :param max_fit_time: [optional]
+            Maximum wall-clock time in seconds for the complete fit. If None,
+            no fit-level time limit is applied.
         """
 
         progress_callback = kwargs.pop("progress_callback", None)
+        if max_fit_time is not None:
+            try:
+                max_fit_time = float(max_fit_time)
+            except (TypeError, ValueError):
+                raise ValueError("maximum synthesis fit time must be a positive finite number")
+            if not np.isfinite(max_fit_time) or max_fit_time <= 0:
+                raise ValueError("maximum synthesis fit time must be a positive finite number")
+            deadline = monotonic() + max_fit_time
+        else:
+            deadline = None
+
+        def remaining_time():
+            if deadline is None:
+                return None
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                raise TimeoutError(
+                    f"Synthesis fit exceeded its {max_fit_time:.3g}-second time limit"
+                )
+            return remaining
+
+        timeout_callback = remaining_time if deadline is not None else None
 
         def report_stage(message):
-            logger.debug("Synthesis {:.5f}: {}".format(self.wavelength, message))
+            logger.debug(f"Synthesis {self.wavelength:.5f}: {message}")
             if progress_callback is not None:
                 progress_callback(message)
 
+        remaining_time()
         report_stage("Verifying observed spectrum")
         spectrum = self._verify_spectrum(spectrum)
+        remaining_time()
 
         # Update internal metadata with any input parameters.
         # Ignore additional parameters because other BaseSpectralModels will
@@ -407,6 +436,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
         self._update_parameter_names()
         
         # Build a mask based on the window fitting range, and prepare the data.
+        remaining_time()
         report_stage("Building fitting mask")
         mask = self.mask(spectrum)
         x, y = spectrum.dispersion[mask], spectrum.flux[mask]
@@ -415,6 +445,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
             yerr, absolute_sigma = (np.ones_like(x), False)
 
         # Get a bad initial guess.
+        remaining_time()
         report_stage("Calculating initial parameter guess")
         p0 = self._initial_guess(spectrum, **kwargs)
 
@@ -427,7 +458,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
             raise ValueError("initial abundance bounds must be a positive finite number")
 
         report_stage(
-            "Preparing synthesis optimization (bounds {:.3f} dex)".format(bounds)
+            f"Preparing synthesis optimization (bounds {bounds:.3f} dex)"
         )
 
         # We allow the user to specify their own function to decide if the
@@ -460,13 +491,16 @@ class SpectralSynthesisModel(BaseSpectralModel):
                 = approximate_spectral_synthesis(self, central, bounds, 
                                                  rt_abundances=self.metadata["rt_abundances"],
                                                  isotopes=self.session.metadata["isotopes"],
-                                                 progress_callback=progress_callback)
+                                                 progress_callback=progress_callback,
+                                                 timeout_callback=timeout_callback)
 
             def objective_function(x, *parameters):
+                remaining_time()
                 synth_dispersion, intensities = approximater(*parameters)
                 return self._nuisance_methods(
                     x, synth_dispersion, intensities, *parameters)
 
+            remaining_time()
             if penalty_function is None:
                 p_opt, p_cov = op.curve_fit(objective_function, xdata=x, ydata=y,
                         sigma=yerr, p0=p0, absolute_sigma=absolute_sigma,
@@ -475,6 +509,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
                 p_opt, p_cov = penalized_curve_fit_lm(
                     objective_function, xdata=x, ydata=y, penalty_function=penalty_function,
                     sigma=yerr, p0=p0, absolute_sigma=absolute_sigma)
+            remaining_time()
 
             # At small bounds it can be difficult to estimate the Jacobian.
             # So if it is correctly approximated once then we keep that in case
@@ -483,7 +518,9 @@ class SpectralSynthesisModel(BaseSpectralModel):
                 cov = p_cov.copy()
 
             # Is the approximation good enough?
-            model_y = self(x, *p_opt)
+            model_y = self(
+                x, *p_opt, timeout_callback=timeout_callback)
+            remaining_time()
             close_enough = tolerance_metric(
                 model_y,                        # Synthesised
                 objective_function(x, *p_opt),  # Approxsised
@@ -494,8 +531,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
                 bounds /= 2.0
                 p0 = p_opt.copy()
 
-                logger.debug("Dropping bounds to {} because approximation was "
-                             "not good enough".format(bounds))
+                logger.debug(f"Dropping bounds to {bounds} because approximation was not good enough")
 
         # Use (p_opt, cov) not (p_opt, p_cov)
 
@@ -509,6 +545,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
         draws = max(1, draws)
         percentiles = kwargs.pop("percentiles", \
             self.session.setting("error_percentiles",(16, 84)))
+        remaining_time()
         if np.all(np.isfinite(cov)):
             p_alt = np.random.multivariate_normal(p_opt, cov, size=draws)
             model_yerr = model_y - np.percentile(
@@ -555,6 +592,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
             "abundances": p_opt[:len(self.elements)]
         }
 
+        remaining_time()
         self.metadata["fitted_result"] = (named_p_opt, cov, fitting_metadata)
         self.metadata["is_acceptable"] = True
         if "vrad" in self.parameter_names:
@@ -581,8 +619,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
             abund = self.abundances[0]
             if np.abs(abund - lastabund) < tol: break
         else:
-            logger.warning("iterfit: Reached {}/{} iter without converging. Now {:.3f}, last {:.3f}, tol={:.3f}".format(
-                    i, maxiter, abund, lastabund, tol))
+            logger.warning(f"iterfit: Reached {i}/{maxiter} iter without converging. Now {abund:.3f}, last {lastabund:.3f}, tol={tol:.3f}")
         return abund
 
     def export_fit(self, synth_fname, data_fname, parameters_fname):
@@ -627,23 +664,23 @@ class SpectralSynthesisModel(BaseSpectralModel):
             ## Fitted abundances
             fp.write("----------Fit Abundances----------\n")
             for elem, abund in zip(self.elements, meta["abundances"]):
-                fp.write("{} {:.3f}\n".format(elem, abund))
+                fp.write(f"{elem} {abund:.3f}\n")
             fp.write("\n")
             fp.write("----------Fixed Abundances----------\n")
             for elem, abund in self.metadata["rt_abundances"].items():
-                fp.write("{} {:.3f}\n".format(elem, abund))
+                fp.write(f"{elem} {abund:.3f}\n")
             fp.write("\n")
-            fp.write("p_opt: {}\n".format(named_p_opt))
-            fp.write("cov: {}\n".format(cov))
+            fp.write(f"p_opt: {named_p_opt}\n")
+            fp.write(f"cov: {cov}\n")
             fp.write("\n")
             fp.write("----------Parameters----------\n")
             for key, value in self.metadata.items():
                 if key=="rt_abundances": continue
                 if key=="fitted_result": continue
-                fp.write("{}: {}\n".format(key, value))
+                fp.write(f"{key}: {value}\n")
             for key, value in meta.items():
                 if key in ['chi_sq','dof']:
-                    fp.write("{}: {}\n".format(key, value))
+                    fp.write(f"{key}: {value}\n")
             fp.write("\n")
             fp.write("----------Isotopes----------\n")
             fp.write(str(self.session.metadata["isotopes"]))
@@ -669,7 +706,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
             logger.warning("No fit run yet!")
             return None
         elem = self.elements[0]
-        assert "log_eps({})".format(elem) in named_p
+        assert f"log_eps({elem})" in named_p
         
         ## Assemble data
         self._update_parameter_names()
@@ -700,7 +737,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
         orig_p = named_p.copy()
         for abund in abunds_to_synth:
             abund = float(abund)
-            named_p["log_eps({})".format(elem)] = abund
+            named_p[f"log_eps({elem})"] = abund
             self.update_fit_after_parameter_change(synthesize=True, wlrange=wlrange, with_mask=False)
             data_output.append(meta["residual"].copy())
             model_output.append(meta["plot_y"].copy())
@@ -724,9 +761,9 @@ class SpectralSynthesisModel(BaseSpectralModel):
                 continuum1 = 1 * self.metadata["manual_continuum"]
                 continuum2 = 1 * self.metadata["manual_continuum"]
             else:
-                continuum1 = np.polyval([parameters[names.index("c{}".format(i))] \
+                continuum1 = np.polyval([parameters[names.index(f"c{i}")] \
                     for i in range(O + 1)][::-1], modeldisp)
-                continuum2 = np.polyval([parameters[names.index("c{}".format(i))] \
+                continuum2 = np.polyval([parameters[names.index(f"c{i}")] \
                     for i in range(O + 1)][::-1], datadisp)
             for col in ["f_none", "f_-err", "f_fit", "f_+err"]:
                 model_output[col] = model_output[col]/continuum1
@@ -818,7 +855,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
         return synth_dispersion, self._nuisance_methods(
             synth_dispersion, synth_dispersion, intensities, *named_p_opt.values())
 
-    def __call__(self, dispersion, *parameters):
+    def __call__(self, dispersion, *parameters, timeout_callback=None):
         """
         Generate data at the dispersion points, given the parameters.
 
@@ -848,11 +885,14 @@ class SpectralSynthesisModel(BaseSpectralModel):
         abundances.update(rt_abundances)
 
         # Produce a synthetic spectrum.
+        moog_opts = self.metadata['moog_opts'].copy()
+        if timeout_callback is not None:
+            moog_opts["timeout_callback"] = timeout_callback
         synth_dispersion, intensities, meta = self.session.rt.synthesize(
             self.session.stellar_photosphere, self.transitions,
             abundances=abundances, 
             isotopes=self.session.metadata["isotopes"],
-            twd=self.session.twd, **self.metadata['moog_opts'])[0] # TODO: Other RT kwargs......
+            twd=self.session.twd, **moog_opts)[0] # TODO: Other RT kwargs......
 
         # Save raw synthetic spectrum
         self.metadata["raw_synthetic_dispersion"] = synth_dispersion
@@ -895,7 +935,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
         if 0 > O:
             continuum = 1 * self.metadata["manual_continuum"]
         else:
-            continuum = np.polyval([parameters[names.index("c{}".format(i))] \
+            continuum = np.polyval([parameters[names.index(f"c{i}")] \
                 for i in range(O + 1)][::-1], synth_dispersion)
 
         model = intensities * continuum
@@ -915,7 +955,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
         except ValueError:
             v = self.metadata["manual_rv"]
 
-        #logger.debug("smooth: {:.4f}, rv: {:.4f}".format(sigma_smooth,v))
+        #logger.debug(f"smooth: {sigma_smooth:.4f}, rv: {v:.4f}")
         # Interpolate the model spectrum onto the requested dispersion points.
         return np.interp(dispersion, synth_dispersion * (1 + v/299792458e-3), 
             model, left=1, right=1)
@@ -937,7 +977,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
         except KeyError:
             logger.info("Please run a fit first!")
             return None
-        elem_p_opt_name = "log_eps({})".format(elem)
+        elem_p_opt_name = f"log_eps({elem})"
         assert elem_p_opt_name in orig_p_opt, (elem, orig_p_opt)
         abund0 = orig_p_opt[elem_p_opt_name]
 
@@ -953,12 +993,12 @@ class SpectralSynthesisModel(BaseSpectralModel):
         chi2_best = np.nansum((data_y - model_y)**2 * data_ivar)
         frac = stats.norm.cdf(sigma) - stats.norm.cdf(-sigma)
         target_chi2 = chi2_best + stats.chi2.ppf(frac, 1)*pix_per_element
-        logger.debug("chi2={:.2f}, target chi2={:.2f}".format(chi2_best, target_chi2))
+        logger.debug(f"chi2={chi2_best:.2f}, target chi2={target_chi2:.2f}")
         
         # Find abundance where chi2 matches
         p_opt = orig_p_opt.copy() # temporary thing
         def minfn(abund):
-            logger.debug("abund = {:.3f}".format(abund))
+            logger.debug(f"abund = {abund:.3f}")
             # calculate model_y: run synthesis with new abund
             p_opt[elem_p_opt_name] = abund
             #try:
@@ -970,15 +1010,15 @@ class SpectralSynthesisModel(BaseSpectralModel):
             
             # return difference in chi2
             _chi2 = np.nansum((data_y - model_y)**2 * data_ivar)
-            logger.debug("chi2 diff = {:.3f}".format(_chi2 - target_chi2))
+            logger.debug(f"chi2 diff = {_chi2 - target_chi2:.3f}")
             return _chi2 - target_chi2
         
         abund1 = op.brentq(minfn, abund0, abund0+max_elem_diff, xtol = abundtol)
-        logger.debug("orig abund={:.2f} error abund={:.2f}".format(abund0, abund1))
+        logger.debug(f"orig abund={abund0:.2f} error abund={abund1:.2f}")
         # Reset the raw synthetic spectrum back to what it was and return
         _ = self(x, *orig_p_opt.values())
 
-        self.metadata["{}_sigma_abundance_error".format(sigma)] = np.abs(abund1 - abund0)
+        self.metadata[f"{sigma}_sigma_abundance_error"] = np.abs(abund1 - abund0)
         return np.abs(abund1 - abund0)
         
 
@@ -996,7 +1036,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
             logger.info("Please run a fit first!")
             return None, np.nan
         elem = self.metadata["elements"][0]
-        elem_p_opt_name = "log_eps({})".format(elem)
+        elem_p_opt_name = f"log_eps({elem})"
         assert elem_p_opt_name in orig_p_opt, (elem, orig_p_opt)
         abund0 = orig_p_opt[elem_p_opt_name]
 
@@ -1049,7 +1089,7 @@ class SpectralSynthesisModel(BaseSpectralModel):
         
         # Save it as the current abundance and mark as upper limit
         elem = self.metadata["elements"][0]
-        key = "log_eps({})".format(elem)
+        key = f"log_eps({elem})"
         fitted_result = self.metadata["fitted_result"]
         fitted_result[0][key] = upper_limit
         fitted_result[2]["abundances"][0] = upper_limit

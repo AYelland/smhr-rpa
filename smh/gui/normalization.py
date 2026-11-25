@@ -108,7 +108,7 @@ class NormalizationTab(QtWidgets.QWidget):
 
         orders = range(1, 10)
         for order in orders:
-            self.order.addItem("{0:.0f}".format(order))
+            self.order.addItem(f"{order:.0f}")
 
         # Maximum number of iterations.
         self.max_iter_label = QtWidgets.QLabel(self)
@@ -128,7 +128,7 @@ class NormalizationTab(QtWidgets.QWidget):
 
         norm_max_iters = range(1, 10)
         for iteration in norm_max_iters:
-            self.norm_max_iter.addItem("{0:.0f}".format(iteration))
+            self.norm_max_iter.addItem(f"{iteration:.0f}")
 
 
         # Low sigma clipping.
@@ -463,7 +463,7 @@ class NormalizationTab(QtWidgets.QWidget):
             for i in range(num_orders):
                 self.parent.report_stage(
                     "Normalization",
-                    "Normalizing order {} of {}".format(i + 1, num_orders)
+                    f"Normalizing order {i + 1} of {num_orders}"
                 )
                 self.update_order_index(i) # TODO: This is clumsy.
                 self.fit_continuum(clobber=False)
@@ -931,8 +931,7 @@ class NormalizationTab(QtWidgets.QWidget):
                 self._cache["default_mask"]))
 
         self.order_slide.setMaximum(len(self.parent.session.input_spectra) - 1)
-        self.current_order_label.setText("Order 1 of {}".format(
-            len(self.parent.session.input_spectra)))
+        self.current_order_label.setText(f"Order 1 of {len(self.parent.session.input_spectra)}")
 
         # Draw the widgets.
         try:
@@ -1444,8 +1443,7 @@ class NormalizationTab(QtWidgets.QWidget):
         self.fit_continuum(clobber=False)
         self.draw_continuum(refresh=True)
 
-        self.current_order_label.setText("Order {} of {}".format(
-            1 + self.order_slide.value(), len(self.parent.session.input_spectra)))
+        self.current_order_label.setText(f"Order {1 + self.order_slide.value()} of {len(self.parent.session.input_spectra)}")
         
         # Do all of the orders have continuum? If so, update the button.
         if not any([(_ is None) for _ in \
@@ -1568,8 +1566,7 @@ class NormalizationTab(QtWidgets.QWidget):
         )
         # Ensure all the things are styled normally.
         for item in items:
-            item.setStyleSheet('{0} {{ font-weight: normal }}'\
-                .format(item.__class__.__name__))
+            item.setStyleSheet(f'{item.__class__.__name__} {{ font-weight: normal }}')
             item.setStatusTip("")
         self.parent.statusbar.showMessage(self.parent._default_statusbar_message)
         return None
@@ -1699,8 +1696,7 @@ class NormalizationTab(QtWidgets.QWidget):
             # Did a user input something bad? Let them know..
             if sender is not None:
                 print("Sender is ", sender) #TODO: This is broken..
-                sender.setStyleSheet("{0} {{ background-color: #f6989d; }}"\
-                    .format(sender.__class__.__name__))
+                sender.setStyleSheet(f"{sender.__class__.__name__} {{ background-color: #f6989d; }}")
         
         session.metadata["normalization"]["continuum"][index] = continuum
         session.metadata["normalization"]["normalization_kwargs"][index] = kwds

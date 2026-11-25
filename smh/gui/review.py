@@ -76,7 +76,7 @@ class ReviewTab(QtWidgets.QWidget):
         # Reapply the species filter after rebuilding proxy row mappings.
         species = self._current_species
         if species is not None:
-            speciesstr = "{:.1f}".format(species)
+            speciesstr = f"{species:.1f}"
             if speciesstr not in self.measurement_model.filter_functions:
                 filterfn = lambda model: _model_has_species(model, species)
                 self.measurement_model.add_filter_function(speciesstr, filterfn)
@@ -105,17 +105,17 @@ class ReviewTab(QtWidgets.QWidget):
         else:
             species = self.summary_view.model().all_species[row]
         # Change measurement table filter
-        logger.debug("species={}".format(species))
+        logger.debug(f"species={species}")
         self.change_measurement_table_species(species)
         # Change plots
         self.refresh_plots()
-        logger.debug("selected_summary_changed to {}: {:.1f}".format(species, time.time()-start))
+        logger.debug(f"selected_summary_changed to {species}: {time.time() - start:.1f}")
         return None
     def change_measurement_table_species(self, species):
         # Update the filter
         self.measurement_model.beginResetModel()
         if self._current_species is not None:
-            _current_species_str = "{:.1f}".format(self._current_species)
+            _current_species_str = f"{self._current_species:.1f}"
             try:
                 self.measurement_model.delete_filter_function(_current_species_str)
             except KeyError as e:
@@ -124,7 +124,7 @@ class ReviewTab(QtWidgets.QWidget):
                 raise
         if species is not None:
             filterfn = lambda model: _model_has_species(model, species)
-            speciesstr = "{:.1f}".format(species)
+            speciesstr = f"{species:.1f}"
             self.measurement_model.add_filter_function(speciesstr, filterfn)
         self._current_species = species
         # Reset the model (and its views)
@@ -143,7 +143,7 @@ class ReviewTab(QtWidgets.QWidget):
     def selected_measurement_changed(self):
         self.refresh_selected_points()
         if self.measurement_view is None or self.measurement_model is None: return None
-        #logger.debug("update_selected_points ({}, {})".format(self, redraw))
+        #logger.debug(f"update_selected_points ({self}, {redraw})")
         row = self.measurement_view.selectionModel().selectedRows()
         # TODO: this doesn't work yet; ideally, update the plots in the Chemical Abundances tab.
         if len(row)>0:
@@ -154,6 +154,7 @@ class ReviewTab(QtWidgets.QWidget):
             if not models:
                 return None
             spectral_model = models[0]
+            print(f"Selected model {row_index}: {spectral_model}")
 
             chemical_view = self.parent.chemical_abundances_tab.measurement_view
             chemical_model = chemical_view.model()

@@ -62,7 +62,7 @@ def wavelength_to_hex(wavelength):
     green = int(np.clip(round(intensity * (green * factor)**gamma), 0, intensity))
     blue = int(np.clip(round(intensity * (blue * factor)**gamma), 0, intensity))
 
-    return "#{0:02x}{1:02x}{2:02x}".format(red, green, blue)
+    return f"#{red:02x}{green:02x}{blue:02x}"
 
 
 def fill_between_steps(ax, x, y1, y2=0, h_align='mid', **kwargs):

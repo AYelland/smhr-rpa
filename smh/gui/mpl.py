@@ -309,7 +309,7 @@ class MPLWidget(FigureCanvas):
         for i, ax in enumerate(axes):
             if ax not in self.figure.axes:
                 raise ValueError(
-                    "axes (zero-index {}) is not in this figure".format(i))
+                    f"axes (zero-index {i}) is not in this figure")
 
         self._drag_to_mask_axes = axes
 

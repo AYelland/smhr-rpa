@@ -30,7 +30,7 @@ def pretty_print_isotopes(isotopes):
     for elem in isotopes:
         outstr += str(elem)+': '
         for A,frac in isotopes[elem].items():
-            outstr += '({},{:.3f}) '.format(A,frac)
+            outstr += f'({A},{frac:.3f}) '
         outstr += '\n'
     return outstr
 def convert_isodict_to_array(isotopes,sort_by_Z=True):
@@ -200,7 +200,7 @@ def validate_isotopes(isotopes,tol=1e-4):
         else:
             Z1 = int(element_to_species(e1))
             Z2 = int(element_to_species(e2))
-            assert Z1 <= Z2, "{} {}".format(Z1,Z2)
+            assert Z1 <= Z2, f"{Z1} {Z2}"
     if numbad > 0: raise IsotopeError(bad_isos)
 
 def load_isotope_data(whichdata,include_molecules=False):

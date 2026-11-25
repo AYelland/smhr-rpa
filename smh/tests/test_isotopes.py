@@ -84,7 +84,7 @@ def test_not_needed_isotopes():
     isos = load_isotope_data('asplund') #Does not have Ba!
     found_isos, missing_isos = get_needed_isotopes(ll,isos)
     if len(missing_isos) != 1:
-        raise Exception("Found {} isotopes, Missing {} isotopes.".format(found_isos,missing_isos))
+        raise Exception(f"Found {found_isos} isotopes, Missing {missing_isos} isotopes.")
 
 def test_moog_isotopes():
     output = moog.utils._format_isotopes(isotopes={'H-C':{112:.8,113:.2},

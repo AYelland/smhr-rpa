@@ -214,7 +214,7 @@ def measure_order_velocities(orders, template, norm_kwargs, **kwargs):
         except:
             rv, e_rv = np.nan, np.nan
         try:
-            order_num = order.metadata["ECORD{}".format(i)]
+            order_num = order.metadata[f"ECORD{i}"]
         except:
             order_num = i
         rv_output[i,0] = order_num

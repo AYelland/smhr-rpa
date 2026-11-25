@@ -106,12 +106,12 @@ if __name__ == '__main__':
     # DEBUG
     # testpath = '/Users/ayelland/Research/metal-poor-stars/project/yelland2026b/data/coadded_data/CD-38_245/CD-38_245.smh'
     # # testpath = os.path.join(os.path.expanduser("~"), "Downloads", "testing.smh")
-    # logger.debug("Loading {}".format(testpath))
+    # logger.debug(f"Loading {testpath}")
     # app.window.open_session(path=testpath)
     
     # DEBUG
     #testpath = os.path.dirname(os.path.abspath(__file__))+"/../tests/test_data/spectra/hd122563.fits"
-    #logger.debug("Loading {}".format(testpath))
+    #logger.debug(f"Loading {testpath}")
     #app.window.new_session(testpath)
     #app.window.rv_tab.cross_correlate_and_correct()
     #app.window.session.metadata["normalization"]["continuum"] = [1]

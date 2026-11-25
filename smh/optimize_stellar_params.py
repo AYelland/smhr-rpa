@@ -66,12 +66,19 @@ def stellar_optimization(func):
         acquired_total_tolerance = np.sum(pow(response, 2))
         if total_tolerance >= acquired_total_tolerance and \
             (individual_tolerances is None or np.all(np.less_equal(np.abs(response), individual_tolerances))):
-            message = "Optimization complete. Total tolerance of <{0:.1e} met: {1:.1e}".format(
-                total_tolerance, acquired_total_tolerance)
+            message = f"Optimization complete. Total tolerance of <{total_tolerance:.1e} met: {acquired_total_tolerance:.1e}"
             
             if individual_tolerances is not None:
-                message += ", and individual tolerances of <[{0:.1e}, {1:.1e}, {2:.1e}, {3:.1e}] met: [{4:.1e}, {5:.1e}, {6:.1e}, {7:.1e}]".format(
-                    *tuple(list(response) + list(individual_tolerances)))
+                tolerance_values = tuple(
+                    list(response) + list(individual_tolerances)
+                )
+                message += (
+                    f", and individual tolerances of <[{tolerance_values[0]:.1e}, "
+                    f"{tolerance_values[1]:.1e}, {tolerance_values[2]:.1e}, "
+                    f"{tolerance_values[3]:.1e}] met: [{tolerance_values[4]:.1e}, "
+                    f"{tolerance_values[5]:.1e}, {tolerance_values[6]:.1e}, "
+                    f"{tolerance_values[7]:.1e}]"
+                )
             else:
                 message += ", and no individual tolerances specified."
             raise OptimizationSuccess(message)
@@ -118,12 +125,19 @@ def feh_optimization(func):
         if total_tolerance >= acquired_total_tolerance and \
             (individual_tolerances is None or np.all(np.less_equal(np.abs(response), individual_tolerances))):
 
-            message = "Optimization complete. Total tolerance of <{0:.1e} met: {1:.1e}".format(
-                total_tolerance, acquired_total_tolerance)
+            message = f"Optimization complete. Total tolerance of <{total_tolerance:.1e} met: {acquired_total_tolerance:.1e}"
 
             if individual_tolerances is not None:
-                message += ", and individual tolerances of <[{0:.1e}, {1:.1e}, {2:.1e}, {3:.1e}] met: [{4:.1e}, {5:.1e}, {6:.1e}, {7:.1e}]".format(
-                    *tuple(list(response) + list(individual_tolerances)))
+                tolerance_values = tuple(
+                    list(response) + list(individual_tolerances)
+                )
+                message += (
+                    f", and individual tolerances of <[{tolerance_values[0]:.1e}, "
+                    f"{tolerance_values[1]:.1e}, {tolerance_values[2]:.1e}, "
+                    f"{tolerance_values[3]:.1e}] met: [{tolerance_values[4]:.1e}, "
+                    f"{tolerance_values[5]:.1e}, {tolerance_values[6]:.1e}, "
+                    f"{tolerance_values[7]:.1e}]"
+                )
             else:
                 message += ", and no individual tolerances specified."
 
@@ -221,9 +235,17 @@ def optimize_stellar_parameters(
         point = [teff, vt, logg, feh] + list(results)
         all_sampled_points.append(point)
 
-        logger.info("Atmosphere with Teff = {0:.0f} K, vt = {1:.2f} km/s, logg = {2:.2f}, [Fe/H] = {3:.2f}, [alpha/Fe] = {4:.2f}"
-                    " yields sum {5:.1e}:\n\t\t\t[{6:.1e}, {7:.1e}, {8:.1e}, {9:.1e}]".format(teff, vt, logg, feh, alpha,
-                                                                                              acquired_total_tolerance, *results))
+        logger.info(
+            f"Atmosphere with "
+            f"Teff = {teff:.0f} K, "
+            f"vt = {vt:.2f} km/s, "
+            f"logg = {logg:.2f}, "
+            f"[Fe/H] = {feh:.2f}, "
+            f"[alpha/Fe] = {alpha:.2f} "
+            f"yields sum {acquired_total_tolerance:.1e}:\n"
+            f"\t\t\t[{results[0]:.1e}, {results[1]:.1e}, "
+            f"{results[2]:.1e}, {results[3]:.1e}]"
+        )
         return results
 
     all_sampled_points = []
@@ -244,7 +266,7 @@ def optimize_stellar_parameters(
             
             # Optimization is complete and tolerances have been reached
             t_elapsed = time.time() - start
-            #logger.info("Successful after {0:.0f} seconds".format(t_elapsed))
+            #logger.info(f"Successful after {t_elapsed:.0f} seconds")
     
             point_results = np.sum(np.array(sampled_points)[:, 4:]**2, axis=1)
             min_index = np.argmin(point_results)
@@ -264,7 +286,7 @@ def optimize_stellar_parameters(
             t_elapsed = time.time() - start
             ier, mesg = results[-2:]
             #if ier != 1:
-            #    logger.info("Optimizer has returned with the message: {0}".format(mesg))
+            #    logger.info(f"Optimizer has returned with the message: {mesg}")
             
             final_parameters = results[0]
             final_parameters[0] = int(np.round(final_parameters[0])) # Effective temperature
@@ -367,21 +389,20 @@ def optimize_stellar_parameters_2(
     transitions["reduced_equivalent_width"] = REWs
     
     finite = (transitions["equivalent_width"] > min_eqw) & (transitions["equivalent_width"] < max_eqw)
-    if np.sum(finite) != len(finite): warnings.warn("Only {}/{} eqw are finite or within {} < eqw < {}".format(
-            finite.sum(), len(finite), min_eqw, max_eqw))
+    if np.sum(finite) != len(finite): warnings.warn(f"Only {finite.sum()}/{len(finite)} eqw are finite or within {min_eqw} < eqw < {max_eqw}")
     
     idx_expot = (transitions["species"] == expot_balance_species) & finite
     if np.sum(idx_expot) < min_lines:
-        raise RuntimeError("Fewer than {} lines for expot species {:.1f}".format(min_lines, expot_balance_species))
+        raise RuntimeError(f"Fewer than {min_lines} lines for expot species {expot_balance_species:.1f}")
     idx_rew = (transitions["species"] == rew_balance_species) & finite
     if np.sum(idx_rew) < min_lines:
-        raise RuntimeError("Fewer than {} lines for rew species {:.1f}".format(min_lines, rew_balance_species))
+        raise RuntimeError(f"Fewer than {min_lines} lines for rew species {rew_balance_species:.1f}")
     idx_I = (transitions["species"] == ionization_balance_species_1) & finite
     if np.sum(idx_I) < min_lines:
-        raise RuntimeError("Fewer than {} lines for Ion I species {:.1f}".format(min_lines, ionization_balance_species_1))
+        raise RuntimeError(f"Fewer than {min_lines} lines for Ion I species {ionization_balance_species_1:.1f}")
     idx_II = (transitions["species"] == ionization_balance_species_2) & finite
     if np.sum(idx_II) < min_lines:
-        raise RuntimeError("Fewer than {} lines for Ion II species {:.1f}".format(min_lines, ionization_balance_species_2))
+        raise RuntimeError(f"Fewer than {min_lines} lines for Ion II species {ionization_balance_species_2:.1f}")
     idx_MH = (transitions["species"] == mh_species) & finite
     
     unique_species = np.unique([expot_balance_species, rew_balance_species, ionization_balance_species_1,
@@ -455,9 +476,17 @@ def optimize_stellar_parameters_2(
         sampled_points.append(point)
 
         acquired_total_tolerance = np.sum(results**2)
-        logger.debug("Atmosphere with Teff = {0:.0f} K, logg = {2:.2f}, vt = {1:.2f} km/s, [Fe/H] = {3:.2f}, [alpha/Fe] = {4:.2f}"
-                     " yields sum {5:.1e}:\n\t\t\t[{6:.1e}, {7:.1e}, {8:.1e}, {9:.1e}]".format(teff, logg, vt, feh, alphafe,
-                                                                                               acquired_total_tolerance, *results))
+        logger.debug(
+            f"Atmosphere with "
+            f"Teff = {teff:.0f} K, "
+            f"logg = {logg:.2f}, "
+            f"vt = {vt:.2f} km/s, "
+            f"[Fe/H] = {feh:.2f}, "
+            f"[alpha/Fe] = {alphafe:.2f} "
+            f"yields sum {acquired_total_tolerance:.1e}:\n"
+            f"\t\t\t[{results[0]:.1e}, {results[1]:.1e}, "
+            f"{results[2]:.1e}, {results[3]:.1e}]"
+        )
         return results
     
     all_sampled_points = []
@@ -507,10 +536,10 @@ def optimize_stellar_parameters_2(
             raise NotImplementedError("Import errors for others")
             this_clip = ii & (np.abs(abundances-med) > sigma_clip*scale)
             to_clip = to_clip | this_clip
-        logger.info("Iteration {}/{}: clipping {} lines".format(i,max_attempts,to_clip.sum()))
-        logger.info("Iteration {}/{}: {}".format(i,max_attempts,np.where(to_clip)[0]))
+        logger.info(f"Iteration {i}/{max_attempts}: clipping {to_clip.sum()} lines")
+        logger.info(f"Iteration {i}/{max_attempts}: {np.where(to_clip)[0]}")
         valid[valid] = np.logical_not(to_clip[valid])
-        logger.info("Iteration {}/{}: now {} lines".format(i,max_attempts,valid.sum()))
+        logger.info(f"Iteration {i}/{max_attempts}: now {valid.sum()} lines")
         # Propagate to idx
         idx_expot = idx_expot & valid
         idx_rew = idx_rew & valid
@@ -527,17 +556,17 @@ def optimize_stellar_parameters_2(
             # This solution will fail. Try a new starting point
             solver_guess = [np.random.uniform(*parameter_ranges[parameter]) for parameter in ["teff", "logg", "vt", "[Fe/H]"]]
             solver_guess = np.array([np.random.uniform(*parameter_ranges[p]) for p in ['teff', 'vt', 'logg', '[Fe/H]']])[params_to_optimize]
-            logger.info("No lines to clip and tolerance not achieved: trying random restart at {}".format(solver_guess))
+            logger.info(f"No lines to clip and tolerance not achieved: trying random restart at {solver_guess}")
         
         ## If to_clip.sum() > 0, then go through another sigma clipping iteration.
         
         pass
     else:
-        warnings.warn("Did not converge in {} attempts".format(max_attempts))
+        warnings.warn(f"Did not converge in {max_attempts} attempts")
     
     t_elapsed = time.time() - start
-    logger.info("Took {:.1f}s, used {}/{} lines; Tol. achieved? {}".format(t_elapsed, valid.sum(), len(valid), tolerance_achieved))
-    logger.info("{} -> {}".format(initial_guess, final_parameters))
+    logger.info(f"Took {t_elapsed:.1f}s, used {valid.sum()}/{len(valid)} lines; Tol. achieved? {tolerance_achieved}")
+    logger.info(f"{initial_guess} -> {final_parameters}")
     return (tolerance_achieved, initial_guess, num_moog_iterations, i, t_elapsed,
             final_parameters, final_parameters_result, np.array(all_sampled_points), valid)
 
@@ -662,7 +691,7 @@ def optimize_feh(
         else:
             out = utils.equilibrium_state(transitions[idx_I], ("expot", "reduced_equivalent_width"))
             species=26.0
-        logger.info("Using species: {:.1f}".format(species))
+        logger.info(f"Using species: {species:.1f}")
 
         dAdchi = out[species]['expot'][0]
         dAdREW = out[species]['reduced_equivalent_width'][0]
@@ -676,9 +705,17 @@ def optimize_feh(
         point = list(np.array([teff, vt, logg, feh])*params_to_optimize) + list(results*params_to_optimize)
         all_sampled_points.append(point)
 
-        logger.info("Atmosphere with Teff = {0:.0f} K, vt = {1:.2f} km/s, logg = {2:.2f}, [Fe/H] = {3:.2f}, [alpha/Fe] = {4:.2f}"
-                    " yields sum {5:.1e}:\n\t\t\t[{6:.1e}, {7:.1e}, {8:.1e}, {9:.1e}]".format(teff, vt, logg, feh, 0.4,
-                                                                                              acquired_total_tolerance, *results))
+        logger.info(
+            f"Atmosphere with "
+            f"Teff = {teff:.0f} K, "
+            f"vt = {vt:.2f} km/s, "
+            f"logg = {logg:.2f}, "
+            f"[Fe/H] = {feh:.2f}, "
+            f"[alpha/Fe] = {0.4:.2f} "
+            f"yields sum {acquired_total_tolerance:.1e}:\n"
+            f"\t\t\t[{results[0]:.1e}, {results[1]:.1e}, "
+            f"{results[2]:.1e}, {results[3]:.1e}]"
+        )
         return results[params_to_optimize]
 
     all_sampled_points = []

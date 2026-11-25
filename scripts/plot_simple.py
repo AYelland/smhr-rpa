@@ -28,14 +28,14 @@ if __name__=="__main__":
             res = model.fit()
         except Exception as e:
             print(model.elements, model.species, model._repr_wavelength, e)
-    print("Time to fit all models: {:.1f}".format(time.time()-start))
+    print(f"Time to fit all models: {time.time() - start:.1f}")
     """
 
     # Abundances measured already, but let's do it here again to illustrate
     # Also some don't have uncertainties yet (BUG) so we have to do this
     print("Measuring abundances..."); start = time.time()
     session.measure_abundances()
-    print("Time to measure abundances: {:.1f}".format(time.time()-start))
+    print(f"Time to measure abundances: {time.time() - start:.1f}")
 
     ## Plot full spectrum
     fig,ax = plt.subplots()

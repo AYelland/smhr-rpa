@@ -70,9 +70,9 @@ class SpectralModelsTableViewBase(QtWidgets.QTableView):
         N = len(proxy_indices)
         
         menu = QtWidgets.QMenu(self)
-        fit_models = menu.addAction("Fit selected model{}..".format(["", "s"][N != 1]))
+        fit_models = menu.addAction(f"Fit selected model{['', 's'][N != 1]}..")
         menu.addSeparator()
-        measure_models = menu.addAction("Measure selected model{}..".format(["", "s"][N != 1]))
+        measure_models = menu.addAction(f"Measure selected model{['', 's'][N != 1]}..")
         menu.addSeparator()
         mark_as_acceptable = menu.addAction("Mark as acceptable")
         mark_as_unacceptable = menu.addAction("Mark as unacceptable")
@@ -86,7 +86,7 @@ class SpectralModelsTableViewBase(QtWidgets.QTableView):
             checkable=True)
         continuum_menu.addSeparator()
         set_continuum_order = [continuum_menu.addAction(
-            "Order {}".format(i), checkable=True) for i in range(0, 10)]
+            f"Order {i}", checkable=True) for i in range(0, 10)]
 
         menu.addSeparator()
         menu_profile_type = menu.addMenu("Set profile type")
@@ -199,10 +199,9 @@ class SpectralModelsTableViewBase(QtWidgets.QTableView):
                     spectral_model.fit(spectrum=None)
                 except:
                     num_error += 1
-                    logger.exception("Error fitting row {} after modifying {} to {}".format(row, key, value))
+                    logger.exception(f"Error fitting row {row} after modifying {key} to {value}")
                 self.update_row(row)
-        logger.info("Changed {0}={1}, fit {2} out of {3} models ({4} profile, {5} synth, {6} unacceptable, {7} fit fail)".format(\
-                key, value, num_fit, len(spectral_models), num_profile_models, num_synthesis_models, num_unacceptable, num_error))
+        logger.info(f"Changed {key}={value}, fit {num_fit} out of {len(spectral_models)} models ({num_profile_models} profile, {num_synthesis_models} synth, {num_unacceptable} unacceptable, {num_error} fit fail)")
         return None
     def set_fitting_window(self, proxy_indices):
         window, is_ok = QtWidgets.QInputDialog.getDouble(

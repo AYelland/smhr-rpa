@@ -26,7 +26,7 @@ _moog_defaults = yaml.safe_load(
     (files(__package__) / "defaults.yaml").read_text())
 
 def synthesize(photosphere, transitions, abundances=None, isotopes=None,
-    verbose=False, twd=None, **kwargs):
+    verbose=False, twd=None, timeout_callback=None, **kwargs):
     """
     Sythesize a stellar spectrum given the model photosphere and list of
     transitions provided. This wraps the MOOG `synth` driver.
@@ -85,6 +85,7 @@ def synthesize(photosphere, transitions, abundances=None, isotopes=None,
         kwargs.pop("isotope_ionisation_states", (0, 1)), num_synth=num_synth)
 
     # Parse keyword arguments.
+    timeout = kwargs.pop("timeout", 30)
     kwds.update(kwargs)
 
     # Update with default synthesis limits.
@@ -115,7 +116,10 @@ def synthesize(photosphere, transitions, abundances=None, isotopes=None,
             fp.write(contents)
 
         # Execute MOOG in the TWD.
-        code, out, err = utils.moogsilent(moog_in, **kwargs)
+        if timeout_callback is not None:
+            timeout = timeout_callback()
+        code, out, err = utils.moogsilent(
+            moog_in, timeout=timeout, **kwargs)
 
         # Returned normally?
         assert code == 0 # HACK # TODO
@@ -194,14 +198,12 @@ def _parse_synth_summary(summary_out_path):
             summary = fp.readlines()
     except OSError as exc:
         raise ValueError(
-            "could not read MOOG synthesis summary '{}': {}".format(
-                summary_out_path, exc
-            )
+            f"could not read MOOG synthesis summary '{summary_out_path}': {exc}"
         ) from exc
 
     if not summary:
         raise ValueError(
-            "MOOG synthesis summary is empty: {}".format(summary_out_path)
+            f"MOOG synthesis summary is empty: {summary_out_path}"
         )
 
     # There could be multiple spectra in this output file, each separated by 
@@ -217,9 +219,7 @@ def _parse_synth_summary(summary_out_path):
 
     if not spectra:
         raise ValueError(
-            "MOOG synthesis summary contained no spectra: {}".format(
-                summary_out_path
-            )
+            f"MOOG synthesis summary contained no spectra: {summary_out_path}"
         )
 
     return spectra

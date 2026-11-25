@@ -66,7 +66,7 @@ def convert_v0_1_to_v0_2(fname_in, fname_out, overwrite=False):
     """
     assert os.path.exists(fname_in)
     if os.path.exists(fname_out) and not overwrite:
-        raise IOError("{} already exists (set overwrite=True if needed)".format(fname_out))
+        raise IOError(f"{fname_out} already exists (set overwrite=True if needed)")
     
     # Check file type
     version = identify_smh_version(fname_in)

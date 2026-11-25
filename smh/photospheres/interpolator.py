@@ -56,8 +56,7 @@ class BaseInterpolator(object):
                 with (files(__name__) / pickled_photospheres).open("rb") as fp:
                     _ = pickle.load(fp, encoding="latin1")
             except:
-                raise ValueError("photosphere filename '{}' does not exist"
-                                 .format(pickled_photospheres))
+                raise ValueError(f"photosphere filename '{pickled_photospheres}' does not exist")
 
         stellar_parameters, photospheres, photospheric_quantities, meta = _
 
@@ -72,8 +71,7 @@ class BaseInterpolator(object):
         _, idx = np.unique(_, return_index=True)
 
         if idx.size != stellar_parameters.size:
-            raise ValueError("{} duplicate stellar parameters found".format(
-                stellar_parameters.size - idx.size))
+            raise ValueError(f"{stellar_parameters.size - idx.size} duplicate stellar parameters found")
 
         self.live_dangerously = live_dangerously
         self.stellar_parameters = stellar_parameters
@@ -199,8 +197,7 @@ class BaseInterpolator(object):
 
             if np.all(~np.isfinite(common_opacity_scale)):
                 if self.live_dangerously: return self.nearest(*point)
-                raise ValueError("cannot interpolate {0} photosphere at {1}"\
-                    .format(self.meta["kind"], point))
+                raise ValueError(f"cannot interpolate {self.meta['kind']} photosphere at {point}")
 
             # At the neighbouring N points, create splines of all the values
             # with respect to their own opacity scales, then calcualte the 
@@ -223,8 +220,7 @@ class BaseInterpolator(object):
             try:
                 index = self.photospheric_quantities.index(quantity)
             except ValueError:
-                logger.warning("Could not find logarithmic photospheric quantity "\
-                    "'{}'".format(quantity))
+                logger.warning(f"Could not find logarithmic photospheric quantity '{quantity}'")
                 continue
             else:
                 neighbour_quantities[:, :,  index] = \
@@ -244,8 +240,7 @@ class BaseInterpolator(object):
 
         if np.all(~np.isfinite(interpolated_quantities)):
             if self.live_dangerously: return self.nearest(*point)
-            raise ValueError("cannot interpolate {0} photosphere at {1}".format(
-                self.meta["kind"], point))
+            raise ValueError(f"cannot interpolate {self.meta['kind']} photosphere at {point}")
 
         # Logify/unlogify any quantities.
         for quantity in self.logarithmic_photosphere_quantities:

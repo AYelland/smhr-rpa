@@ -195,12 +195,12 @@ class IsotopeDialog(QtWidgets.QDialog):
         index = self.table_view.selectionModel().currentIndex()
         row = index.row()
         self.table_model.insertRow(row)
-        self.log("Insert row at row {}".format(row))
+        self.log(f"Insert row at row {row}")
     def delete_row(self):
         index = self.table_view.selectionModel().currentIndex()
         row = index.row()
         elem,A,frac = self.table_model.tab[row,:]
-        self.log("Deleting row ({},{},{})".format(elem,A,frac))
+        self.log(f"Deleting row ({elem},{A},{frac})")
         self.table_model.removeRow(row)
 
     def validate(self):
@@ -289,19 +289,19 @@ class IsotopeModel(QtCore.QAbstractTableModel):
 
     def set_element_with_isotopes(self,elem,isotopes):
         if elem in isotopes:
-            self.parent.text_box.appendMessage("Updating {}".format(elem))
+            self.parent.text_box.appendMessage(f"Updating {elem}")
             self.beginResetModel()
             isodict = isoutils.convert_array_to_isodict(self.tab)
             isodict[elem] = isotopes[elem]
             self.tab = isoutils.convert_isodict_to_array(isodict)
             self.endResetModel()
         else:
-            self.parent.text_box.appendMessage("{} not in isotopes".format(elem))
+            self.parent.text_box.appendMessage(f"{elem} not in isotopes")
 
     def setData(self,index,value,role):
         oldval = self.tab[index.row(),index.column()]
         self.tab[index.row(),index.column()] = value
-        self.parent.text_box.appendMessage("Changed {} to {}".format(oldval,value))
+        self.parent.text_box.appendMessage(f"Changed {oldval} to {value}")
         return True
     def flags(self,index):
         return QtCore.Qt.ItemIsSelectable | QtCore.Qt.ItemIsEnabled | QtCore.Qt.ItemIsEditable

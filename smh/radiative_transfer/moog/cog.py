@@ -107,13 +107,12 @@ def abundance_cog(photosphere, transitions, full_output=False, verbose=False,
         errors = strip_control_characters(err).strip()
         logger.error("MOOG returned the following standard output:")
         logger.error(output)
-        logger.error("MOOG returned the following errors (code: {0:d}):".format(code))
+        logger.error(f"MOOG returned the following errors (code: {code:d}):")
         logger.error(errors)
         raise RTError(
-            "MOOG failed with return code {}: {}".format(
-                code, errors or output or "no diagnostic output"))
+            f"MOOG failed with return code {code}: {errors or output or 'no diagnostic output'}")
     else:
-        logger.info("MOOG executed {0} successfully".format(moog_in))
+        logger.info(f"MOOG executed {moog_in} successfully")
         #logger.debug("Standard output:")
         #logger.debug(strip_control_characters(out))
         #logger.debug("Standard error:")
@@ -130,8 +129,7 @@ def abundance_cog(photosphere, transitions, full_output=False, verbose=False,
         logger.debug("Standard error:")
         logger.debug(errors)
         raise RTError(
-            "No measurements returned by MOOG: {}".format(
-                errors or output or "no diagnostic output"))
+            f"No measurements returned by MOOG: {errors or output or 'no diagnostic output'}")
     if len(transitions_array)!=len(transitions):
         output = strip_control_characters(out).strip()
         errors = strip_control_characters(err).strip()
@@ -140,9 +138,7 @@ def abundance_cog(photosphere, transitions, full_output=False, verbose=False,
         logger.debug("Standard error:")
         logger.debug(errors)
         raise RTError(
-            "MOOG returned {} measurements for {} input lines: {}".format(
-                len(transitions_array), len(transitions),
-                errors or output or "no diagnostic output"))
+            f"MOOG returned {len(transitions_array)} measurements for {len(transitions)} input lines: {errors or output or 'no diagnostic output'}")
     
     if all_positive_loggf:
         # Remove the fakeline

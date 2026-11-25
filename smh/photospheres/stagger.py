@@ -106,7 +106,7 @@ def pickle_from_tsv_file(filename, depth_scale="optical", skiprows=72,
     
     # Which depth scale do we want?
     indices = np.array([0] + [i for i, name in enumerate(names) \
-        if name.endswith("({})".format(depth_scale_hint))])
+        if name.endswith(f"({depth_scale_hint})")])
     names = [names[0]] + [names[i][:-3] for i in indices[1:]]
 
     units = [units[i].replace("[-]", "") for i in indices]

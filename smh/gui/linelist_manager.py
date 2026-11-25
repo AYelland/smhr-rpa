@@ -192,9 +192,7 @@ class TransitionsDialog(QtWidgets.QDialog):
             
             dialog = PeriodicTableDialog(
                 selectable_elements=selectable_elements,
-                explanation="Please select which element(s) will be measured"
-                            " by synthesizing the transitions in {}:".format(
-                    os.path.basename(path)),
+                explanation=f"Please select which element(s) will be measured by synthesizing the transitions in {os.path.basename(path)}:",
                 multiple_select=True)
             dialog.exec()
             
@@ -258,7 +256,7 @@ class TransitionsDialog(QtWidgets.QDialog):
 
             # To prevent YAML issues with numpy string ararys.
             state["transition_hashes"] \
-                = ["{}".format(_) for _ in state["transition_hashes"]]
+                = [f"{_}" for _ in state["transition_hashes"]]
             states.append(state)
 
         # Update the default setting entry.
@@ -297,7 +295,7 @@ class TransitionsDialogTableView(BaseTableView):
         self.model().beginResetModel()
         for row in all_rows[::-1]:
             model = model_list.pop(row)
-            logger.debug("{} {}".format(model.species, model.wavelength))
+            logger.debug(f"{model.species} {model.wavelength}")
         self.model().endResetModel()
         self.clearSelection()
         return None
@@ -348,7 +346,7 @@ class LineListTableModel(QtCore.QAbstractTableModel):
         column = self.columns[index.column()]
         value = self.session.metadata["line_list"][column][index.row()]
         if column not in ("element", "comments"):
-            return "{:.3f}".format(value)
+            return f"{value:.3f}"
         return value
 
 
@@ -361,7 +359,7 @@ class LineListTableModel(QtCore.QAbstractTableModel):
             ncol = int(col.dtype.str[2:])
             nchar = len(value)
             if ncol < nchar:
-                new_col = Column(col, dtype=np.dtype("|S{}".format(nchar)),
+                new_col = Column(col, dtype=np.dtype(f"|S{nchar}"),
                                  name="comments")
                 self.session.metadata["line_list"].remove_column("comments")
                 self.session.metadata["line_list"].add_column(new_col)
@@ -490,7 +488,7 @@ class LineListTableView(QtWidgets.QTableView):
 
         # Update the spectral models abstract table model.
         self._parent.models_view.model().endResetModel()
-        print("Time taken: {:.1f}".format(time() - ta))
+        print(f"Time taken: {time() - ta:.1f}")
 
         return None
 
@@ -534,9 +532,7 @@ class LineListTableView(QtWidgets.QTableView):
     
                     dialog = PeriodicTableDialog(
                         selectable_elements=selectable_elements,
-                        explanation="Please select which element(s) will be measured"
-                            " by synthesizing the transitions in {}:".format(
-                                os.path.basename(filename)),
+                        explanation=f"Please select which element(s) will be measured by synthesizing the transitions in {os.path.basename(filename)}:",
                         multiple_select=True)
                     dialog.exec()
     
@@ -559,7 +555,7 @@ class LineListTableView(QtWidgets.QTableView):
 
         # Update the spectral models abstract table model.
         self._parent.models_view.model().endResetModel()
-        print("Time taken: {:.1f}".format(time() - ta))
+        print(f"Time taken: {time() - ta:.1f}")
 
         return None
 
@@ -584,7 +580,7 @@ class LineListTableView(QtWidgets.QTableView):
 
         # Update the spectral models abstract table model.
         self._parent.models_view.model().endResetModel()
-        print("Time taken: {:.1f}".format(time() - ta))
+        print(f"Time taken: {time() - ta:.1f}")
 
         return None
 
@@ -635,7 +631,7 @@ class LineListTableView(QtWidgets.QTableView):
 
         # Update the spectral models abstract table model.
         self._parent.models_view.model().endResetModel()
-        print("Time taken: {:.1f}".format(time() - ta))
+        print(f"Time taken: {time() - ta:.1f}")
 
         return None
 
@@ -663,10 +659,7 @@ class LineListTableView(QtWidgets.QTableView):
         if N_skipped > 0:
             # Display a warning dialog.
             QtWidgets.QMessageBox.warning(self, "Lines cannot be deleted",
-                "{} line(s) selected for deletion cannot be removed because "
-                "they are associated with existing spectral models.\n\n"
-                "Delete the associated spectral models before deleting "
-                "the lines.".format(N_skipped))
+                f"{N_skipped} line(s) selected for deletion cannot be removed because they are associated with existing spectral models.\n\nDelete the associated spectral models before deleting the lines.")
 
         if np.all(mask):
             return None
@@ -705,7 +698,7 @@ class LineListTableView(QtWidgets.QTableView):
                 ignore_conflicts=self._parent.checkbox_merge_without_conflicts.isChecked(),
                 full_output=full_output)
         self.model().endResetModel()
-        print("Time taken: {:.1f}".format(time() - ta))
+        print(f"Time taken: {time() - ta:.1f}")
 
         if full_output:
             line_list, filename_transitions = out
@@ -1105,7 +1098,7 @@ class SpectralModelsTableView(QtWidgets.QTableView):
         except (AttributeError, KeyError, TypeError):
             star_name = ""
         star_name = re.sub(r'[\\/:*?"<>|]+', "_", star_name).strip(" ._")
-        default_name = "{}_spectral_models.pkl".format(star_name) if star_name else "spectral_models.pkl"
+        default_name = f"{star_name}_spectral_models.pkl" if star_name else "spectral_models.pkl"
 
         path, _ = QtWidgets.QFileDialog.getSaveFileName(self,
             caption="Export spectral models to disk",

@@ -144,7 +144,7 @@ class Session(BaseSession):
         if twd is None:
             twd = mkdtemp()
         self.twd = twd
-        logger.info("Working directory: {}".format(twd))
+        logger.info(f"Working directory: {twd}")
 
         # Load the spectra and flatten all orders into a single list.
         input_spectra = []
@@ -267,10 +267,10 @@ class Session(BaseSession):
         start0 = time.time()
 
         if not session_path.lower().endswith(".smh"):
-            session_path = "{}.smh".format(session_path)
+            session_path = f"{session_path}.smh"
 
         if os.path.exists(session_path) and not overwrite:
-            raise IOError("path '{}' already exists".format(session_path))
+            raise IOError(f"path '{session_path}' already exists")
 
         metadata = self.metadata.copy()
         protocol = kwargs.pop("protocol", 2)
@@ -361,8 +361,7 @@ class Session(BaseSession):
                 except:
                     failed_on.append(key)
 
-            logger.warning("Could not pickle the following keys (and their "
-                "value pairs): {}".format(", ".join(failed_on)))
+            logger.warning(f"Could not pickle the following keys (and their value pairs): {', '.join(failed_on)}")
 
             # Now re-raise the original exception.
             raise (exc_info[1], None, exc_info[2])
@@ -377,7 +376,7 @@ class Session(BaseSession):
 
             except:
                 logger.warning(
-                    "Cannot save path '{}' to session:".format(path))
+                    f"Cannot save path '{path}' to session:")
 
                 logger.warning(
                     "Continuing to save session without this path "
@@ -387,13 +386,13 @@ class Session(BaseSession):
                 continue
 
         tarball.close()
-        logger.info("Saved file to {} ({:.1f}s)".format(session_path, time.time()-start0))
+        logger.info(f"Saved file to {session_path} ({time.time() - start0:.1f}s)")
 
         # Remove the temporary working directory.
         rmtree(twd)
 
         if exception_occurred:
-            logger.exception("Paths unable to save to session: {}".format(failed_paths))
+            logger.exception(f"Paths unable to save to session: {failed_paths}")
             raise
 
 
@@ -443,8 +442,7 @@ class Session(BaseSession):
             elif state["type"] == "ProfileFittingModel":
                 klass = ProfileFittingModel
             else:
-                raise ValueError("unrecognized spectral model class '{}'"\
-                                     .format(state["type"]))
+                raise ValueError(f"unrecognized spectral model class '{state['type']}'")
             model = klass(*args)
             ## python 2/3 issue
             if "rt_abundances" in state["metadata"].keys():
@@ -453,7 +451,7 @@ class Session(BaseSession):
             reconstructed_spectral_models.append(model)
             t2 = time.time()-start
             if t2 > 1.0:
-                logger.debug("  Long time to load model {:.3f} {} {} {}\n".format(t2, len(model.transitions), model.elements, model.wavelength))
+                logger.debug(f"  Long time to load model {t2:.3f} {len(model.transitions)} {model.elements} {model.wavelength}\n")
             
         return reconstructed_spectral_models
 
@@ -472,7 +470,7 @@ class Session(BaseSession):
               fitting parameters, etc. [TODO make sure to include automasks]
         """
         if os.path.exists(path) and not overwrite:
-            raise IOError("path '{}' already exists".format(path))
+            raise IOError(f"path '{path}' already exists")
         raise NotImplementedError
         
     @classmethod
@@ -544,15 +542,14 @@ class Session(BaseSession):
         start = time.time()
         spectral_model_states = session.metadata.get("spectral_models", [])
         reconstructed_spectral_models = session.reconstruct_spectral_models(spectral_model_states)
-        logger.debug("Time to reconstruct {} spectral models: {:.3f}".format(
-                len(reconstructed_spectral_models), time.time()-start))
+        logger.debug(f"Time to reconstruct {len(reconstructed_spectral_models)} spectral models: {time.time() - start:.3f}")
         session.metadata["spectral_models"] = reconstructed_spectral_models
 
         # Clean up the TWD when Python exits.
         atexit.register(rmtree, twd)
 
-        logger.info("Loaded file {} ({:.1f}s)".format(session_path, time.time()-start0))
-        logger.debug("Input spectra paths: {}".format(session._input_spectra_paths))
+        logger.info(f"Loaded file {session_path} ({time.time() - start0:.1f}s)")
+        logger.debug(f"Input spectra paths: {session._input_spectra_paths}")
 
         return session
 
@@ -855,9 +852,9 @@ class Session(BaseSession):
         })
 
         logger.info(
-            "Heliocentric velocity correction: {0:.2f} km/s".format(v_helio))
+            f"Heliocentric velocity correction: {v_helio:.2f} km/s")
         logger.info(
-            "Barycentric velocity correction: {0:.2f} km/s".format(v_bary))
+            f"Barycentric velocity correction: {v_bary:.2f} km/s")
         
         return (rv, rv_uncertainty)
 
@@ -920,9 +917,9 @@ class Session(BaseSession):
         })
 
         logging.info(
-            "Heliocentric velocity correction: {0:.2f} km/s".format(v_helio))
+            f"Heliocentric velocity correction: {v_helio:.2f} km/s")
         logging.info(
-            "Barycentric velocity correction: {0:.2f} km/s".format(v_bary))
+            f"Barycentric velocity correction: {v_bary:.2f} km/s")
         '''
         # -----------------------------------------------------------------
 
@@ -1146,7 +1143,7 @@ class Session(BaseSession):
             try:
                 self.metadata["stellar_parameters"] = deepcopy(saved_stellar_params)
                 m, b, median, sigma, N = initial_slopes[expot_balance_species].get("expot", (np.nan,np.nan,np.nan,np.nan,0))
-                logger.info("Finding error in Teff slope: {:.3f} +/- {:.3f}".format(m, sigma[1]))
+                logger.info(f"Finding error in Teff slope: {m:.3f} +/- {sigma[1]:.3f}")
                 Teff = saved_stellar_params["effective_temperature"]
                 Teff_error = np.nan
                 m_target = m + sigma[1]
@@ -1156,13 +1153,13 @@ class Session(BaseSession):
                     transitions["abundance"] = abundances
                     m, b, median, sigma, N = utils.equilibrium_state(transitions, columns=("expot",), ycolumn="abundance",
                                                                      yerr_column=yerr_column)[expot_balance_species]["expot"]
-                    logger.debug("Teff={:.0f} m={:.3f} m_target={:.3f}".format(teff,m,m_target))
+                    logger.debug(f"Teff={teff:.0f} m={m:.3f} m_target={m_target:.3f}")
                     return m
                 minfn = lambda teff: (m_target - _calculate_teff_slope(teff[0]))**2
                 Teff_positive_slope = fmin(minfn, [Teff], xtol=tolerances[0], ftol=0.00001)[0]
                 Teff_error = int(round(np.abs(Teff_positive_slope - Teff)))
                 self.metadata["stellar_parameters"] = deepcopy(saved_stellar_params)
-                logger.info("Teff: {} + {}".format(Teff, Teff_error))
+                logger.info(f"Teff: {Teff} + {Teff_error}")
             except:
                 logger.warning("Error calculating uncertainties in Teff")
                 raise
@@ -1181,8 +1178,7 @@ class Session(BaseSession):
                 abundances = self.rt.abundance_cog(self.stellar_photosphere, transitions, twd=self.twd)
                 abFe1, abFe2, semFe1, semFe2 = _get_fe_values(abundances, transitions)
                 dFe0 = abFe1 - abFe2
-                logger.debug("Finding error in logg: Fe1={:.2f}+/-{:.2f}, Fe2={:.2f}+/-{:.2f}".format(
-                        abFe1, semFe1, abFe2, semFe2))
+                logger.debug(f"Finding error in logg: Fe1={abFe1:.2f}+/-{semFe1:.2f}, Fe2={abFe2:.2f}+/-{semFe2:.2f}")
                 Fe_offset = np.sqrt(semFe1**2 + semFe2**2)
                 logg = saved_stellar_params["surface_gravity"]
                 logg_error = np.nan
@@ -1192,13 +1188,13 @@ class Session(BaseSession):
                     self.metadata["stellar_parameters"]["surface_gravity"] = logg
                     abundances = self.rt.abundance_cog(self.stellar_photosphere, transitions, twd=self.twd)
                     ab1,ab2,sem1,sem2 = _get_fe_values(abundances, transitions)
-                    logger.debug("logg={:.2f} dFe={:.3f} dFe_target={:.3f}".format(logg,ab1-ab2,dFe_target))
+                    logger.debug(f"logg={logg:.2f} dFe={ab1 - ab2:.3f} dFe_target={dFe_target:.3f}")
                     return ab1 - ab2
                 minfn = lambda logg: (dFe_target - _calculate_logg_dFe(logg[0]))**2
                 logg_positive_error = fmin(minfn, [logg], xtol=tolerances[1], ftol=0.00001)[0]
                 logg_error = np.abs(logg_positive_error - logg)
                 self.metadata["stellar_parameters"] = deepcopy(saved_stellar_params)
-                logger.info("logg: {:.2f} + {:.2f}".format(logg, logg_error))
+                logger.info(f"logg: {logg:.2f} + {logg_error:.2f}")
             except:
                 logger.warning("Error calculating uncertainties in logg")
                 raise
@@ -1207,7 +1203,7 @@ class Session(BaseSession):
             try:
                 self.metadata["stellar_parameters"] = deepcopy(saved_stellar_params)
                 m, b, median, sigma, N = initial_slopes[rew_balance_species].get("reduced_equivalent_width", (np.nan,np.nan,np.nan,np.nan,0))
-                logger.info("Finding error in vt slope: {:.3f} +/- {:.3f}".format(m, sigma[1]))
+                logger.info(f"Finding error in vt slope: {m:.3f} +/- {sigma[1]:.3f}")
                 vt = saved_stellar_params["microturbulence"]
                 vt_error = np.nan
                 m_target = m + sigma[1]
@@ -1217,13 +1213,13 @@ class Session(BaseSession):
                     transitions["abundance"] = abundances
                     m, b, median, sigma, N = utils.equilibrium_state(transitions, columns=("reduced_equivalent_width",),ycolumn="abundance",
                                                                      yerr_column=yerr_column)[rew_balance_species]["reduced_equivalent_width"]
-                    logger.debug("vt={:.2f} m={:.3f} m_target={:.3f}".format(vt,m,m_target))
+                    logger.debug(f"vt={vt:.2f} m={m:.3f} m_target={m_target:.3f}")
                     return m
                 minfn = lambda vt: (m_target - _calculate_vt_slope(vt[0]))**2
                 vt_positive_slope = fmin(minfn, [vt], xtol=tolerances[2], ftol=0.00001)[0]
                 vt_error = round(np.abs(vt_positive_slope - vt),2)
                 self.metadata["stellar_parameters"] = deepcopy(saved_stellar_params)
-                logger.info("vt: {:.2f} + {:.2f}".format(vt, vt_error))
+                logger.info(f"vt: {vt:.2f} + {vt_error:.2f}")
             except:
                 logger.warning("Error calculating uncertainties in vt")
                 raise
@@ -1234,11 +1230,10 @@ class Session(BaseSession):
         else:
             self.metadata["stellar_parameters"] = deepcopy(saved_stellar_params)
             self.set_stellar_parameters_errors("stat", Teff_error, logg_error, mh_error, vt_error)
-            logger.info("Uncertainties: dTeff={:.0f} dlogg={:.2f} dvt={:.2f} dmh={:.2f}, took {:.1f}s".format(
-                    Teff_error, logg_error, vt_error, mh_error, time.time()-start))
+            logger.info(f"Uncertainties: dTeff={Teff_error:.0f} dlogg={logg_error:.2f} dvt={vt_error:.2f} dmh={mh_error:.2f}, took {time.time() - start:.1f}s")
             if systematic_errors is not None:
                 if len(systematic_errors) != 4:
-                    logger.warning("Systematic errors are not length 4! {}".format(systematic_errors))
+                    logger.warning(f"Systematic errors are not length 4! {systematic_errors}")
                     logger.warning("Skipping...")
                 else:
                     self.set_stellar_parameters_errors("sys",
@@ -1315,7 +1310,7 @@ class Session(BaseSession):
                 print("    ",resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)  # in bytes 
 
         self.metadata["all_line_data"] = data
-        logger.info("Finished abundance uncertainty loop in {:.1f}s".format(time.time()-start))
+        logger.info(f"Finished abundance uncertainty loop in {time.time() - start:.1f}s")
         return data
     def propagate_stellar_parameter_error_to_equivalent_widths(self, Teff_error, logg_error, vt_error, mh_error,
                                                                output_array=True, save_to_session=True):
@@ -1364,7 +1359,7 @@ class Session(BaseSession):
                 self.measure_abundances(eqw_models, save_abundances=True, calculate_uncertainties=False)
                 summary = self.summarize_spectral_models()
                 for species in all_species:
-                    logger.debug("{:4.1f} {:5.2f} {:5.2f}".format(species, summary[species][1], summary0[species][1]))
+                    logger.debug(f"{species:4.1f} {summary[species][1]:5.2f} {summary0[species][1]:5.2f}")
                     abund_diffs[species] = summary[species][1] - summary0[species][1]
                 for ratio in all_ratios:
                     abund_diffs[ratio] = (summary[ratio[0]][1] - summary[ratio[1]][1]) - ratios0[ratio]
@@ -1550,7 +1545,7 @@ class Session(BaseSession):
                 #logger.info("Ignoring synthesis",spectral_model)
                 pass
             else:
-                raise RuntimeError("Unknown model type: {}".format(type(spectral_model)))
+                raise RuntimeError(f"Unknown model type: {type(spectral_model)}")
         transitions = LineList.vstack(transitions)
         spectral_model_indices = np.array(spectral_model_indices)
         transitions["equivalent_width"] = equivalent_widths
@@ -1566,8 +1561,7 @@ class Session(BaseSession):
         Teff, logg, vt, MH = self.stellar_parameters
         alpha = self.metadata["stellar_parameters"]["alpha"]
         initial_guess = [Teff, vt, logg, MH] # stupid me did not change the ordering to match
-        logger.info("Initializing optimization at Teff={:.0f} logg={:.2f} vt={:.2f} MH={:.2f}".format(
-            Teff, logg, vt, MH))
+        logger.info(f"Initializing optimization at Teff={Teff:.0f} logg={logg:.2f} vt={vt:.2f} MH={MH:.2f}")
         
         # get the list of relevant spectral models.
         stellar_parameter_spectral_models = []
@@ -1579,10 +1573,9 @@ class Session(BaseSession):
         transitions = self._spectral_models_to_transitions(stellar_parameter_spectral_models)
         finite = np.logical_and(np.isfinite(transitions["equivalent_width"]), transitions["equivalent_width"] > 0.01)
         if finite.sum() != len(finite):
-            logger.warning("Number of finite transitions ({}) != number of transitions ({})".format(
-                finite.sum(), len(finite)))
+            logger.warning(f"Number of finite transitions ({finite.sum()}) != number of transitions ({len(finite)})")
         transitions = transitions[finite]
-        logger.info("Optimizing with {} transitions".format(len(transitions)))
+        logger.info(f"Optimizing with {len(transitions)} transitions")
         
         # interpolator, do obj. function
         out = run_optimize_stellar_parameters(initial_guess, transitions, **kwargs)
@@ -1590,8 +1583,7 @@ class Session(BaseSession):
         new_Teff, new_vt, new_logg, new_MH = final_parameters
         
         if not out[0]:
-            logger.warning("Optimization did not converge, stopped at Teff={:.0f} logg={:.2f} vt={:.2f} MH={:.2f}".format(
-                new_Teff, new_logg, new_vt, new_MH))
+            logger.warning(f"Optimization did not converge, stopped at Teff={new_Teff:.0f} logg={new_logg:.2f} vt={new_vt:.2f} MH={new_MH:.2f}")
             
         
         self.set_stellar_parameters(new_Teff, new_logg, new_vt, new_MH)
@@ -1607,8 +1599,7 @@ class Session(BaseSession):
         
         Teff, logg, vt, MH = self.stellar_parameters
         initial_guess = np.array([Teff, vt, logg, MH]) # stupid me did not change the ordering to match
-        logger.info("Initializing optimization at Teff={:.0f} logg={:.2f} vt={:.2f} MH={:.2f}".format(
-            Teff, logg, vt, MH))
+        logger.info(f"Initializing optimization at Teff={Teff:.0f} logg={logg:.2f} vt={vt:.2f} MH={MH:.2f}")
         
         # get the list of relevant spectral models.
         stellar_parameter_spectral_models = []
@@ -1620,10 +1611,9 @@ class Session(BaseSession):
         transitions = self._spectral_models_to_transitions(stellar_parameter_spectral_models)
         finite = np.logical_and(np.isfinite(transitions["equivalent_width"]), transitions["equivalent_width"] > 0.01)
         if finite.sum() != len(finite):
-            logger.warning("Number of finite transitions ({}) != number of transitions ({})".format(
-                finite.sum(), len(finite)))
+            logger.warning(f"Number of finite transitions ({finite.sum()}) != number of transitions ({len(finite)})")
         transitions = transitions[finite]
-        logger.info("Optimizing with {} transitions".format(len(transitions)))
+        logger.info(f"Optimizing with {len(transitions)} transitions")
         
         # interpolator, do obj. function
         out = run_optimize_feh(initial_guess, transitions, params_to_optimize, **kwargs)
@@ -1631,8 +1621,7 @@ class Session(BaseSession):
         new_Teff, new_vt, new_logg, new_MH = final_parameters
         
         if not out[0]:
-            logger.warning("Optimization did not converge, stopped at Teff={:.0f} logg={:.2f} vt={:.2f} MH={:.2f}".format(
-                new_Teff, new_logg, new_vt, new_MH))
+            logger.warning(f"Optimization did not converge, stopped at Teff={new_Teff:.0f} logg={new_logg:.2f} vt={new_vt:.2f} MH={new_MH:.2f}")
             
         
         self.set_stellar_parameters(new_Teff, new_logg, new_vt, new_MH)
@@ -1680,7 +1669,7 @@ class Session(BaseSession):
                 #logger.info("Ignoring synthesis",spectral_model)
                 num_synth += 1
             else:
-                raise RuntimeError("Unknown model type: {}".format(type(spectral_model)))
+                raise RuntimeError(f"Unknown model type: {type(spectral_model)}")
             
         if num_profile > 0 and \
         (len(equivalent_widths) == 0 \
@@ -1727,7 +1716,7 @@ class Session(BaseSession):
                     zip(spectral_model_indices[finite], abundances, uncertainties):
                 spectral_models[index].metadata["fitted_result"][-1]["abundances"] = [abundance]
                 spectral_models[index].metadata["fitted_result"][-1]["abundance_uncertainties"] = [uncertainty]
-        logger.info("Time to measure {} abundances: {:.1f}".format(np.sum(finite), time.time()-start))
+        logger.info(f"Time to measure {np.sum(finite)} abundances: {time.time() - start:.1f}")
         return abundances, uncertainties if calculate_uncertainties else abundances
     
     
@@ -1809,8 +1798,7 @@ class Session(BaseSession):
                                 update_one_key(_species, _logeps)
                                 update_one_weight(_species, _logepserr)
                         else:
-                            raise TypeError("key {} is of type {} (organized by {})".format(\
-                                    species,type(species),what_key_type))
+                            raise TypeError(f"key {species} is of type {type(species)} (organized by {what_key_type})")
                 elif isinstance(key,float):
                     assert not organize_by_element
                     update_one_key(key, logeps)
@@ -1820,8 +1808,7 @@ class Session(BaseSession):
                     update_one_key(key, logeps)
                     update_one_weight(key, logepserr)
                 else:
-                    raise TypeError("key {} is of type {} (organized by {})".format(\
-                            key,type(key),what_key_type))
+                    raise TypeError(f"key {key} is of type {type(key)} (organized by {what_key_type})")
             
 
         summary_dict = {}
@@ -1875,7 +1862,7 @@ class Session(BaseSession):
             self._export_latex_abundance_table(filepath, summary_dict)
         else:
             self._export_ascii_abundance_table(filepath, summary_dict)
-        logger.info("Exported to {}".format(filepath))
+        logger.info(f"Exported to {filepath}")
         return None
     def _export_latex_abundance_table(self, filepath, summary_dict):
         raise NotImplementedError
@@ -1967,7 +1954,7 @@ class Session(BaseSession):
             self._export_latex_measurement_table(filepath, linedata)
         else:
             self._export_ascii_measurement_table(filepath, linedata)
-        logger.info("Exported to {}".format(filepath))
+        logger.info(f"Exported to {filepath}")
         return None
     def _export_latex_measurement_table(self, filepath, linedata):
         raise NotImplementedError
@@ -1991,8 +1978,7 @@ class Session(BaseSession):
         with open(self._default_settings_path, "rb") as fp:
             defaults = yaml.safe_load(fp)
         if "summary_figure" not in defaults:
-            raise RuntimeError("Defaults file ({}) must have summary_figure".format(\
-                    self._default_settings_path))
+            raise RuntimeError(f"Defaults file ({self._default_settings_path}) must have summary_figure")
         if not isinstance(self.normalized_spectrum, specutils.Spectrum1D):
             logger.warning("Must have normalized spectrum to make summary plot")
             return None
@@ -2002,8 +1988,7 @@ class Session(BaseSession):
         with open(self._default_settings_path, "rb") as fp:
             defaults = yaml.safe_load(fp)
         if "summary_figure_ncap" not in defaults:
-            raise RuntimeError("Defaults file ({}) must have summary_figure_ncap".format(\
-                    self._default_settings_path))
+            raise RuntimeError(f"Defaults file ({self._default_settings_path}) must have summary_figure_ncap")
         if not isinstance(self.normalized_spectrum, specutils.Spectrum1D):
             logger.warning("Must have normalized spectrum to make neutron capture summary plot")
             return None
@@ -2033,7 +2018,7 @@ class Session(BaseSession):
             path_to_copy = os.path.join(twd, new_basename)
         copyfile(filename, path_to_copy)
         self.metadata["reconstruct_copied_paths"].append(path_to_copy)
-        logger.info("Made copy of {} in {}".format(filename, path_to_copy))
+        logger.info(f"Made copy of {filename} in {path_to_copy}")
 
     def import_linelist_as_profile_models(self, filename, import_equivalent_widths=False,
                                           copy_to_working_dir=False):
@@ -2051,7 +2036,7 @@ class Session(BaseSession):
 
         start = time.time()
         line_list = LineList.read(filename, verbose=True)
-        logger.debug("Time to load linelist {:.1f}".format(time.time()-start))
+        logger.debug(f"Time to load linelist {time.time() - start:.1f}")
         
         if import_equivalent_widths:
             try:
@@ -2078,8 +2063,7 @@ class Session(BaseSession):
                 })
             spectral_models_to_add.append(model)
         self.metadata["spectral_models"].extend(spectral_models_to_add)
-        logger.debug("Created {} profile models in {:.1f}s".format(len(line_list),
-                                                                   time.time()-start))
+        logger.debug(f"Created {len(line_list)} profile models in {time.time() - start:.1f}s")
         
         if copy_to_working_dir:
             self.copy_file_to_working_directory(filename)
@@ -2101,13 +2085,12 @@ class Session(BaseSession):
 
         start = time.time()
         line_list = LineList.read(filename, verbose=True)
-        logger.debug("Time to load linelist {:.1f}".format(time.time()-start))
+        logger.debug(f"Time to load linelist {time.time() - start:.1f}")
         
         start = time.time()
         spectral_model = SpectralSynthesisModel(self, line_list, elements, **kwargs)
         self.metadata["spectral_models"].append(spectral_model)
-        logger.debug("Created synthesis model with {} lines in {:.1f}s".format(len(line_list),
-                                                                               time.time()-start))
+        logger.debug(f"Created synthesis model with {len(line_list)} lines in {time.time() - start:.1f}s")
 
         if copy_to_working_dir:
             self.copy_file_to_working_directory(filename)
@@ -2156,7 +2139,7 @@ class Session(BaseSession):
                 else:
                     ll = LineList.read(_filename)
             except Exception as e:
-                logger.warning("Could not import {}".format(_filename))
+                logger.warning(f"Could not import {_filename}")
                 logger.warning(e)
             else:
                 spectral_models_to_add = []
@@ -2174,7 +2157,7 @@ class Session(BaseSession):
         for row in syn:
             elem1, elem2, isotope1, isotope2, ion = \
                 utils.species_to_elems_isotopes_ion(row['species'])
-            logger.debug("{} -> {} {} {} {} {}".format(row['species'],elem1,elem2,isotope1,isotope2,ion))
+            logger.debug(f"{row['species']} -> {elem1} {elem2} {isotope1} {isotope2} {ion}")
             if elem2=="":
                 element = [elem1]
             else:
@@ -2205,7 +2188,7 @@ class Session(BaseSession):
                                                         copy_to_working_dir=copy_to_working_dir,
                                                         **kwargs)
             except Exception as e:
-                logger.warning("Could not import {}".format(_filename))
+                logger.warning(f"Could not import {_filename}")
                 logger.warning(e)
             else:
                 num_added += 1
@@ -2213,8 +2196,7 @@ class Session(BaseSession):
                     self.copy_file_to_working_directory(_filename)
         
         if num_added != len(master_list):
-            logger.warning("Created {} models out of {} in the master list".format(
-                    num_added, len(master_list)))
+            logger.warning(f"Created {num_added} models out of {len(master_list)} in the master list")
 
         if copy_to_working_dir:
             self.copy_file_to_working_directory(filename)
@@ -2255,7 +2237,7 @@ class Session(BaseSession):
             if isinstance(model, ProfileFittingModel): species = round(model.species[0],1)
             if isinstance(model, SpectralSynthesisModel):
                 if len(model.species) > 1:
-                    warnings.warn("Spectral model has multiple species: {}".format(model.species))
+                    warnings.warn(f"Spectral model has multiple species: {model.species}")
                 species = round(model.species[0][0],1)
             # Use setdefault instead of get, not sure why it has to be this way
             species_models = all_models.setdefault(species, [])

@@ -126,7 +126,7 @@ def calculate_noise(y, window, method='madstd', verbose=True, full_output=False)
     noise[-window:] = noise_estimator(y[-window:])
     
     if verbose:
-        print("Noise estimate of {} points with window {} took {:.1f}s".format(len(noise), window, time.time()-start))
+        print(f"Noise estimate of {len(noise)} points with window {window} took {time.time() - start:.1f}s")
 
     # https://en.wikipedia.org/wiki/Median_absolute_deviation
     # sigma = 1.4826 * MAD

@@ -93,7 +93,11 @@ class AbundTreeElementSummaryItem(AbundTreeItem):
         return self.fmts[column].format(self.summary[column])
         #return self.print_summary()
     def print_summary(self):
-        return "{0:5} N={1:3} A(X)={2:5.2f} e(X)={3:5.2f} [X/H]={4:5.2f} [X/Fe]={5:5.2f}".format(*self.summary)
+        return (
+            f"{self.summary[0]:5} N={self.summary[1]:3} "
+            f"A(X)={self.summary[2]:5.2f} e(X)={self.summary[3]:5.2f} "
+            f"[X/H]={self.summary[4]:5.2f} [X/Fe]={self.summary[5]:5.2f}"
+        )
     def compute_summary(self):
         assert len(self.subnodes) >= 1
         elem = self.subnodes[0].data(8)
@@ -136,29 +140,29 @@ class AbundTreeMeasurementItem(AbundTreeItem):
             return m.is_acceptable
         if isinstance(m,ProfileFittingModel):
             if column==1: #wl
-                return "{:6.1f}".format(m.transitions["wavelength"][0])
+                return f"{m.transitions['wavelength'][0]:6.1f}"
             elif column==2: #A(X)
                 try:
-                    return "{:5.2f}".format(m.metadata["fitted_result"][2]["abundances"][0])
+                    return f"{m.metadata['fitted_result'][2]['abundances'][0]:5.2f}"
                 except:
                     return str(np.nan)
             elif column==3: #equivalent_width
                 try:
-                    return "{:6.2f}".format(m.metadata["fitted_result"][2]["equivalent_width"][0]*1000.)
+                    return f"{m.metadata['fitted_result'][2]['equivalent_width'][0] * 1000.0:6.2f}"
                 except:
                     return str(np.nan)
             elif column==4: #REW
                 try:
-                    return "{:6.2f}".format(np.log10(m.metadata["fitted_result"][2]["equivalent_width"][0]/m.transitions["wavelength"][0]))
+                    return f"{np.log10(m.metadata['fitted_result'][2]['equivalent_width'][0] / m.transitions['wavelength'][0]):6.2f}"
                 except:
                     return str(np.nan)
             elif column==5: #e(X)
                 #TODO
-                return "{:4.2f}".format(0.1)
+                return f"{0.1:4.2f}"
             elif column==6: #EP
-                return "{:4.2f}".format(m.transitions["expot"][0])
+                return f"{m.transitions['expot'][0]:4.2f}"
             elif column==7: #loggf
-                return "{:7.3f}".format(m.transitions["loggf"][0])
+                return f"{m.transitions['loggf'][0]:7.3f}"
             elif column==8: #element
                 return m.transitions["element"][0]
             else:

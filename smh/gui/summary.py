@@ -214,9 +214,9 @@ class SummaryTab(QtWidgets.QWidget):
             url = "https://simbad.harvard.edu/simbad/sim-coo?Coord={ra}%20{dec}"
             url = url.format(ra=quote(ra), dec=quote(dec))
 
-        logger.info("Opening {}".format(url))
+        logger.info(f"Opening {url}")
 
-        system('open "{}"'.format(url))
+        system(f'open "{url}"')
 
         return None
 

@@ -136,7 +136,7 @@ def asplund_2009(elements):
             except KeyError:
                 # It's a molecule, get the "good" element name
                 molecule = species_to_element(x)
-                assert "-" in molecule, "Input {}, molecule {}".format(x, molecule)
+                assert "-" in molecule, f"Input {x}, molecule {molecule}"
                 Z = element_to_atomic_number(molecule)
                 return (asplund_2009[element(Z)], True)
 

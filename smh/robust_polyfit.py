@@ -644,7 +644,7 @@ def gaussfit(xdata, ydata, p0, **kwargs):
 	elif NTERMS == 6:
 		func = gfunc6
 	else:
-		raise ValueError("p0 must be 3-6 terms long, {}".format(p0))
+		raise ValueError(f"p0 must be 3-6 terms long, {p0}")
         
 	popt, pcov = optimize.curve_fit(func, xdata, ydata, p0, **kwargs)
 	return popt

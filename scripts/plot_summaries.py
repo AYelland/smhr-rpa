@@ -27,7 +27,7 @@ def fit_continuum(session, index):
         normalized_spectrum, continuum, left, right \
             = order.fit_continuum(**kwds)
     except:
-        print("Failed to fit {}".format(index))
+        print(f"Failed to fit {index}")
     else:
         session.metadata["normalization"]["continuum"][index] = continuum
         session.metadata["normalization"]["normalization_kwargs"][index] = kwds

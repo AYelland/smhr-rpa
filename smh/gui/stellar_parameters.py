@@ -195,7 +195,7 @@ class StellarParametersTab(QtWidgets.QWidget):
                     model.fit()
                 except:
                     logger.exception(
-                        "Exception in fitting spectral model {}".format(model))
+                        f"Exception in fitting spectral model {model}")
                     continue
         self.update_stellar_parameter_session()
 
@@ -250,15 +250,16 @@ class StellarParametersTab(QtWidgets.QWidget):
             print("Labels not updated")
             return None
         widget_info = [
-            (self.edit_teff, "{0:.0f}", "effective_temperature"),
-            (self.edit_logg, "{0:.2f}", "surface_gravity"),
-            (self.edit_metallicity, "{0:+.2f}", "metallicity"),
-            (self.edit_xi, "{0:.2f}", "microturbulence"),
-            #(self.edit_numax, "{0:.2f}", "numax"),
-            (self.edit_alpha, "{0:.2f}", "alpha")
+            (self.edit_teff, ".0f", "effective_temperature"),
+            (self.edit_logg, ".2f", "surface_gravity"),
+            (self.edit_metallicity, "+.2f", "metallicity"),
+            (self.edit_xi, ".2f", "microturbulence"),
+            #(self.edit_numax, ".2f", "numax"),
+            (self.edit_alpha, ".2f", "alpha")
         ]
         for widget, fmt, key in widget_info:
-            widget.setText(fmt.format(self.parent.session.metadata["stellar_parameters"][key]))
+            value = self.parent.session.metadata["stellar_parameters"][key]
+            widget.setText(f"{value:{fmt}}")
 
         return None
         
@@ -268,14 +269,14 @@ class StellarParametersTab(QtWidgets.QWidget):
             selected_model = self._get_selected_model()
         except IndexError:
             self.update_selected_points(redraw=True)
-            logger.debug("Time taken B: {}".format(time() - ta))
+            logger.debug(f"Time taken B: {time() - ta}")
             return None
         if selected_model is None:
-            logger.debug("No selected model: {}".format(time() - ta))
+            logger.debug(f"No selected model: {time() - ta}")
             return None
-        logger.debug("selected model is at {}".format(selected_model._repr_wavelength))
+        logger.debug(f"selected model is at {selected_model._repr_wavelength}")
         self.refresh_plots()
-        logger.debug("Time taken: {}".format(time() - ta))
+        logger.debug(f"Time taken: {time() - ta}")
         return None
     def update_stellar_parameter_state_table(self):
         """ Update the text labels """
@@ -328,14 +329,14 @@ class StellarParametersTab(QtWidgets.QWidget):
         XH2 = wmean2 - solar_composition(26.1)
         meanXH1 = np.median(eps1) - solar_composition(26.0)
         meanXH2 = np.median(eps2) - solar_composition(26.1)
-        self.state_fe1_N.setText(u"Fe I ({})".format(N1))
-        self.state_fe1_XH.setText(u"{:.2f} ± {:.2f} ({:.2f})".format(XH1,eXH1,meanXH1))
-        self.state_fe1_dAdchi.setText(u"{:.3f} ± {:.3f}".format(mchi1, emchi1))
-        self.state_fe1_dAdREW.setText(u"{:.3f} ± {:.3f}".format(mREW1, emREW1))
-        self.state_fe2_N.setText(u"Fe II ({})".format(N2))
-        self.state_fe2_XH.setText(u"{:.2f} ± {:.2f} ({:.2f})".format(XH2,eXH2,meanXH2))
-        self.state_fe2_dAdchi.setText(u"{:.3f} ± {:.3f}".format(mchi2, emchi2))
-        self.state_fe2_dAdREW.setText(u"{:.3f} ± {:.3f}".format(mREW2, emREW2))
+        self.state_fe1_N.setText(f"Fe I ({N1})")
+        self.state_fe1_XH.setText(f"{XH1:.2f} ± {eXH1:.2f} ({meanXH1:.2f})")
+        self.state_fe1_dAdchi.setText(f"{mchi1:.3f} ± {emchi1:.3f}")
+        self.state_fe1_dAdREW.setText(f"{mREW1:.3f} ± {emREW1:.3f}")
+        self.state_fe2_N.setText(f"Fe II ({N2})")
+        self.state_fe2_XH.setText(f"{XH2:.2f} ± {eXH2:.2f} ({meanXH2:.2f})")
+        self.state_fe2_dAdchi.setText(f"{mchi2:.3f} ± {emchi2:.3f}")
+        self.state_fe2_dAdREW.setText(f"{mREW2:.3f} ± {emREW2:.3f}")
         return None
     def refresh_plots(self):
         self.expotfig.sigma = float(self.edit_sigma.text())
@@ -416,7 +417,7 @@ class StellarParametersTab(QtWidgets.QWidget):
             logger.exception("Stellar-parameter optimization failed")
             self.parent.end_operation(
                 "Stellar parameters",
-                "Stellar-parameter optimization failed: {}".format(exc)
+                f"Stellar-parameter optimization failed: {exc}"
             )
         finally:
             self._operation_in_progress = False
@@ -457,7 +458,7 @@ class StellarParametersTab(QtWidgets.QWidget):
             logger.exception("Selected-parameter optimization failed")
             self.parent.end_operation(
                 "Stellar parameters",
-                "Selected-parameter optimization failed: {}".format(exc)
+                f"Selected-parameter optimization failed: {exc}"
             )
         finally:
             self._operation_in_progress = False
@@ -1036,25 +1037,25 @@ class StellarParameterUncertaintiesDialog(QtWidgets.QDialog):
         sys_Teff, sys_logg, sys_vt, sys_MH = self.session.stellar_parameters_syserr
         tot_Teff, tot_logg, tot_vt, tot_MH = self.session.stellar_parameters_err
         
-        self.label_Teff.setText("Teff={:.0f}".format(Teff))
-        self.label_logg.setText("logg={:.2f}".format(logg))
-        self.label_MH.setText("[M/H]={:.2f}".format(MH))
-        self.label_vt.setText("vt={:.2f}".format(vt))
+        self.label_Teff.setText(f"Teff={Teff:.0f}")
+        self.label_logg.setText(f"logg={logg:.2f}")
+        self.label_MH.setText(f"[M/H]={MH:.2f}")
+        self.label_vt.setText(f"vt={vt:.2f}")
         
-        self.label_staterr_Teff.setText("{:.0f}".format(stat_Teff))
-        self.label_staterr_logg.setText("{:.2f}".format(stat_logg))
-        self.label_staterr_MH.setText("{:.2f}".format(stat_MH))
-        self.label_staterr_vt.setText("{:.2f}".format(stat_vt))
+        self.label_staterr_Teff.setText(f"{stat_Teff:.0f}")
+        self.label_staterr_logg.setText(f"{stat_logg:.2f}")
+        self.label_staterr_MH.setText(f"{stat_MH:.2f}")
+        self.label_staterr_vt.setText(f"{stat_vt:.2f}")
         
-        self.edit_syserr_Teff.setText("{:.0f}".format(sys_Teff))
-        self.edit_syserr_logg.setText("{:.2f}".format(sys_logg))
-        self.edit_syserr_MH.setText("{:.2f}".format(sys_MH))
-        self.edit_syserr_vt.setText("{:.2f}".format(sys_vt))
+        self.edit_syserr_Teff.setText(f"{sys_Teff:.0f}")
+        self.edit_syserr_logg.setText(f"{sys_logg:.2f}")
+        self.edit_syserr_MH.setText(f"{sys_MH:.2f}")
+        self.edit_syserr_vt.setText(f"{sys_vt:.2f}")
         
-        self.label_toterr_Teff.setText("{:.0f}".format(tot_Teff))
-        self.label_toterr_logg.setText("{:.2f}".format(tot_logg))
-        self.label_toterr_MH.setText("{:.2f}".format(tot_MH))
-        self.label_toterr_vt.setText("{:.2f}".format(tot_vt))
+        self.label_toterr_Teff.setText(f"{tot_Teff:.0f}")
+        self.label_toterr_logg.setText(f"{tot_logg:.2f}")
+        self.label_toterr_MH.setText(f"{tot_MH:.2f}")
+        self.label_toterr_vt.setText(f"{tot_vt:.2f}")
         
     def calc_stat_err(self):
         self.btn_staterr.setText("Calculating Stat Err...(may take a while)")
@@ -1072,10 +1073,10 @@ class StellarParameterUncertaintiesDialog(QtWidgets.QDialog):
                 "stat", *original_staterrs)
             self.session.set_stellar_parameters_errors(
                 "sys", *original_syserrs)
-        self.label_staterr_Teff.setText("{:.0f}".format(staterr_Teff))
-        self.label_staterr_logg.setText("{:.2f}".format(staterr_logg))
-        self.label_staterr_MH.setText("{:.2f}".format(staterr_MH))
-        self.label_staterr_vt.setText("{:.2f}".format(staterr_vt))
+        self.label_staterr_Teff.setText(f"{staterr_Teff:.0f}")
+        self.label_staterr_logg.setText(f"{staterr_logg:.2f}")
+        self.label_staterr_MH.setText(f"{staterr_MH:.2f}")
+        self.label_staterr_vt.setText(f"{staterr_vt:.2f}")
         self.btn_staterr.setText("Calculate Stat Err")
     def save_to_session(self):
         self.session.set_stellar_parameters_errors("stat",

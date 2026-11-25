@@ -27,7 +27,7 @@ class LineListConflict(Exception):
         self.conflicts1 = conflicts1
         self.conflicts2 = conflicts2
     def __str__(self):
-        return "LineListConflict ({} conflicts)\nConflicts from current list\n{}\nConflicts from new list\n{}".format(len(self.conflicts1), repr(self.conflicts1), repr(self.conflicts2)) 
+        return f"LineListConflict ({len(self.conflicts1)} conflicts)\nConflicts from current list\n{self.conflicts1!r}\nConflicts from new list\n{self.conflicts2!r}"
 
 class LineList(Table):
     full_colnames = ['wavelength','species','expot','loggf','damp_vdw','dissoc_E','comments',
@@ -127,7 +127,7 @@ class LineList(Table):
         for col in colnames:
             if col not in self.columns: badcols.append(col)
         
-        error_msg = "Missing columns: {}".format(badcols)
+        error_msg = f"Missing columns: {badcols}"
         if len(badcols) == 0: return True
         if error:
             raise IOError(error_msg)
@@ -272,7 +272,7 @@ class LineList(Table):
 
         if ignore_conflicts:
             if self.verbose:
-                logger.warning("Ignoring conflicts: adding {} lines".format(len(new_ll)))
+                logger.warning(f"Ignoring conflicts: adding {len(new_ll)} lines")
             if not in_place:
                 return table.vstack([self, new_ll])
             else:
@@ -328,9 +328,9 @@ class LineList(Table):
             if len(conflicts1) > 0:
                 raise LineListConflict(conflicts1, conflicts2)
         if self.verbose:
-            logger.info("Num lines added: {}".format(num_lines_added))
-            logger.info("Num lines {}: {}".format('replaced' if override_current else 'ignored', num_in_list))
-            logger.info("Num lines with multiple matches: {}".format(num_with_multiple_conflicts))
+            logger.info(f"Num lines added: {num_lines_added}")
+            logger.info(f"Num lines {'replaced' if override_current else 'ignored'}: {num_in_list}")
+            logger.info(f"Num lines with multiple matches: {num_with_multiple_conflicts}")
 
         if not in_place:
             return LineList(new_data)
@@ -354,11 +354,11 @@ class LineList(Table):
         for line in matches:
             if self.lines_equal(new_line,line):
                 if self.verbose:
-                    logger.info("Found identical match: {:8.3f} {:4.1f} {:5.2f} {:6.3f}".format(new_line['wavelength'],new_line['species'],new_line['expot'],new_line['loggf']))
+                    logger.info(f"Found identical match: {new_line['wavelength']:8.3f} {new_line['species']:4.1f} {new_line['expot']:5.2f} {new_line['loggf']:6.3f}")
                 return -1
 
         if self.verbose:
-            logger.info("----{} Matches----".format(len(matches)))
+            logger.info(f"----{len(matches)} Matches----")
             logger.info(new_line)
             logger.info(matches)
         
@@ -440,8 +440,7 @@ class LineList(Table):
 
     @staticmethod
     def hash(line):
-        s = "{:.3f}_{:.3f}_{:.3f}_{}_{}_{}_{}_{}".format(line['wavelength'],line['expot'],line['loggf'],
-                                                         line['elem1'],line['elem2'],line['ion'],line['isotope1'],line['isotope2'])
+        s = f"{line['wavelength']:.3f}_{line['expot']:.3f}_{line['loggf']:.3f}_{line['elem1']}_{line['elem2']}_{line['ion']}_{line['isotope1']}_{line['isotope2']}"
         #return md5.new(s).hexdigest()
         return hashlib.md5(s.encode("utf-8")).hexdigest()
 
@@ -515,7 +514,7 @@ class LineList(Table):
             return cls(super(LineList, cls).read(*((filename,)+args), **kwargs))
 
         if not os.path.exists(filename):
-            raise IOError("No such file or directory: {}".format(filename))
+            raise IOError(f"No such file or directory: {filename}")
         for reader in [cls.read_moog, cls.read_GES]:
             try:
                 return reader(filename,**kwargs)
@@ -556,7 +555,7 @@ class LineList(Table):
                     has_header_line = True
                     continue
                 else:
-                    raise IOError("Invalid line: {}".format(line))
+                    raise IOError(f"Invalid line: {line}")
             if len(s) > 4:
                 try: damping[i] = float(line[40:50])
                 except: pass
@@ -568,7 +567,7 @@ class LineList(Table):
                     _ew = float(line[60:70])
                     # It seems some linelists have -1 in the EW location as a placeholder
                     if _ew <= 0: 
-                        raise ValueError("EW <= 0: {}".format(_ew))
+                        raise ValueError(f"EW <= 0: {_ew}")
                     ew[i] = _ew
                     comments[i] = line[70:].strip()
                 except:
@@ -584,7 +583,7 @@ class LineList(Table):
         #if np.all(loggf >= 0): 
         #    loggf = np.log10(loggf)
         #    # TODO this is the MOOG default, but it may not be a good idea...
-        #    logger.warning("MOOG: no lines with loggf < 0 in {}, assuming input is gf".format(filename))
+        #    logger.warning(f"MOOG: no lines with loggf < 0 in {filename}, assuming input is gf")
         
         # TODO
         # Cite the filename as the reference for now
@@ -657,7 +656,7 @@ class LineList(Table):
         # it turns out to be super slow to loop through all the rows; memoizing helps a bit
         memo = {}
         def _get_key(row): 
-            return "{}_{}_{}_{}_{}".format(row['NAME'][0],row['NAME'][1],row['ISOTOPE'][0],row['ISOTOPE'][1],row['ION'])
+            return f"{row['NAME'][0]}_{row['NAME'][1]}_{row['ISOTOPE'][0]}_{row['ISOTOPE'][1]}_{row['ION']}"
         def _get_species(row):
             key = _get_key(row)
             if key in memo: return memo[key]
@@ -667,7 +666,7 @@ class LineList(Table):
         import time
         start = time.time()
         species = list(map(_get_species, tab))
-        print('{:.1f}s to compute species'.format(time.time()-start))
+        print(f'{time.time() - start:.1f}s to compute species')
 
         memo = {}
         def _get_element(species):
@@ -713,11 +712,11 @@ class LineList(Table):
         with open(filename,'w') as f:
             f.write("\n")
             for line in self:
-                C6 = space if np.ma.is_masked(line['damp_vdw']) or np.isnan(line['damp_vdw']) else "{:10.3f}".format(line['damp_vdw'])
-                D0 = space if np.ma.is_masked(line['dissoc_E']) or np.isnan(line['dissoc_E']) else "{:10.3f}".format(line['dissoc_E'])
+                C6 = space if np.ma.is_masked(line['damp_vdw']) or np.isnan(line['damp_vdw']) else f"{line['damp_vdw']:10.3f}"
+                D0 = space if np.ma.is_masked(line['dissoc_E']) or np.isnan(line['dissoc_E']) else f"{line['dissoc_E']:10.3f}"
                 comments = '' if np.ma.is_masked(line['comments']) else line['comments']
                 if 'equivalent_width' in line.colnames:
-                    EW = space if np.ma.is_masked(line['equivalent_width']) or np.isnan(line['equivalent_width']) else "{:10.3f}".format(line['equivalent_width'])
+                    EW = space if np.ma.is_masked(line['equivalent_width']) or np.isnan(line['equivalent_width']) else f"{line['equivalent_width']:10.3f}"
                 else:
                     EW = space
                 f.write(fmt.format(line['wavelength'],line['species'],line['expot'],line['loggf'],C6,D0,EW,line['comments'])+"\n")

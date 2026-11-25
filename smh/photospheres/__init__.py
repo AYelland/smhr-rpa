@@ -17,8 +17,7 @@ logger = logging.getLogger(__name__)
 
 def interpolator(kind="castelli/kurucz", **kwargs):
 
-    logger.debug("Initialising {0} photosphere interpolator"\
-        .format(kind.upper()))
+    logger.debug(f"Initialising {kind.upper()} photosphere interpolator")
     kind = kind.lower()
     if kind == "castelli/kurucz":
         return ck_interp(**kwargs)
@@ -39,7 +38,7 @@ def interpolator(kind="castelli/kurucz", **kwargs):
         return stagger_interp("stagger-2013-height.pkl", **kwargs)
 
     else:
-        raise ValueError("'{}' model photospheres not recognised".format(kind))
+        raise ValueError(f"'{kind}' model photospheres not recognised")
 
 
 # Detect which photospheres are available.

@@ -13,6 +13,7 @@ from PySide6 import QtCore, QtWidgets
 from time import time
 
 from smh.gui import mpl
+from smh.spectral_models import ProfileFittingModel
 
 DOUBLE_CLICK_INTERVAL = 0.1 # MAGIC HACK
 
@@ -50,9 +51,7 @@ class SpectralModelsTableModel(QtCore.QAbstractTableModel):
 
             else:
                 if attr == "equivalent_width":
-                    value = "{0:.1f} +/- {1:.1f}".format(
-                        1000 * value[0],
-                        1000 * np.max(np.abs(value[1:])))
+                    value = f"{1000 * value[0]:.1f} +/- {1000 * np.max(np.abs(value[1:])):.1f}"
 
         if index.column() == 0:
             if role == QtCore.Qt.CheckStateRole:
@@ -216,8 +215,10 @@ class SpectralModelsWidget(QtWidgets.QWidget):
                     index = len(mask) - 1 - i
                     del mask[index]
 
-                    # Re-fit the current spectral_model.
-                    spectral_model.fit()
+                    # Re-fit profile models; synthesis models wait for an
+                    # explicit fit request.
+                    if isinstance(spectral_model, ProfileFittingModel):
+                        spectral_model.fit()
 
                     # Update the table view for this row.
                     table_model.dataChanged.emit(
@@ -307,8 +308,10 @@ class SpectralModelsWidget(QtWidgets.QWidget):
             # Add mask metadata.
             spectral_model.metadata["mask"].append([xy[0,0], xy[2, 0]])
 
-            # Re-fit the spectral model.
-            spectral_model.fit()
+            # Re-fit profile models; synthesis models wait for an explicit
+            # fit request.
+            if isinstance(spectral_model, ProfileFittingModel):
+                spectral_model.fit()
 
             # Update the table view for this row.
             table_model.dataChanged.emit(
