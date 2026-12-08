@@ -116,16 +116,21 @@ def synthesize(photosphere, transitions, abundances=None, isotopes=None,
             fp.write(contents)
 
         # Execute MOOG in the TWD.
-        if timeout_callback is not None:
-            timeout = timeout_callback()
+        logger.info("Starting MOOGSILENT synthesis")
+        timeout = timeout_callback() if timeout_callback is not None else 30
         code, out, err = utils.moogsilent(
             moog_in, timeout=timeout, **kwargs)
+        logger.info("MOOGSILENT synthesis returned code %d", code)
 
         # Returned normally?
         assert code == 0 # HACK # TODO
 
         # Parse the output.
+        logger.info("Parsing MOOGSILENT synthesis summary")
         spectra = _parse_synth_summary(kwds["summary_out"])
+        logger.info(
+            "Parsed %d spectrum/spectra from MOOGSILENT summary", len(spectra)
+        )
 
         # TODO: Check for physically unrealistic intensity jumps due to the 
         # value of opacity_contribution being too low.
@@ -176,6 +181,11 @@ def _parse_single_spectrum(lines):
         dtype=float)
 
     dispersion = np.arange(start, end + delta, delta)[:depths.size]
+    if dispersion.size == 0:
+        raise ValueError(
+            f"MOOG synthesis spectrum contains no samples for "
+            f"{start:.3f}-{end:.3f} Angstroms (step {delta:.5g})"
+        )
     intensity = 1.0 - depths
     
     # Parse the headers into metadata

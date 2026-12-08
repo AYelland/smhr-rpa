@@ -465,27 +465,23 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         vbox_lhs = QtWidgets.QVBoxLayout()
         vbox_lhs.setSpacing(0)
         vbox_lhs.setContentsMargins(0,0,0,0)
-        hbox, label, line = _create_line_in_hbox(
-            self.tab_synthesis, "Max fit time (s)", 1, 86400, 0,
-            validate_int=True
-        )
-        self.edit_max_fit_time = line
-        self.edit_max_fit_time.setText("60")
-        self.edit_max_fit_time.setToolTip(
-            "Maximum time alloted for each synthesis fit; batch fitting resets the limit for each line."
-        )
-        vbox_lhs.addLayout(hbox)
 
         hbox, label, line = _create_line_in_hbox(
             self.tab_synthesis, "View Window Range: ( \u00B1 )", -1000, 1000, 1
         )
         self.edit_view_window_2 = line
+        self.edit_view_window_2.setToolTip(
+            "The window range of the spectrum to display around the selected line."
+        )
         vbox_lhs.addLayout(hbox)
 
         hbox, label, line = _create_line_in_hbox(
             self.tab_synthesis, "Fit Window Range: ( \u00B1 )", -4, 1000, 1
         )
         self.edit_fit_window_2 = line
+        self.edit_fit_window_2.setToolTip(
+            "The window range of the spectrum to fit around the selected line."
+        )
         vbox_lhs.addLayout(hbox)
 
         hbox, checkbox, label, combo = _create_checkcombo_in_hbox(
@@ -496,10 +492,16 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         for i in range(10):
             self.combo_continuum_2.addItem(f"{i:.0f}")
         vbox_lhs.addLayout(hbox)
+        self.combo_continuum_2.setToolTip(
+            "The degree of the polynomial to use for the continuum."
+        )
 
         hbox, label, line = _create_line_in_hbox(
             self.tab_synthesis, "Manual cont.", -10, 10, 4)
         self.edit_manual_continuum = line
+        self.edit_manual_continuum.setToolTip(
+            "Manually set the vertical continuum level for the synthesis fit."
+        )
         vbox_lhs.addLayout(hbox)
 
         hbox, checkbox, label, line = _create_checkline_in_hbox(
@@ -507,25 +509,48 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         )
         self.checkbox_vrad_tolerance_2 = checkbox
         self.edit_vrad_tolerance_2 = line
+        self.edit_vrad_tolerance_2.setToolTip(
+            "The tolerance for the radial velocity in the synthesis fit."
+        )
         vbox_lhs.addLayout(hbox)
         
         hbox, label, line = _create_line_in_hbox(
             self.tab_synthesis, "Manual RV",  -1000, 1000, 4
         )
         self.edit_manual_rv = line
+        self.edit_manual_rv.setToolTip(
+            "Manually set the radial velocity for the synthesis fit."
+        )
         vbox_lhs.addLayout(hbox)
 
         hbox, checkbox, label, line = _create_checkline_in_hbox(
-            self.tab_synthesis, "Smoothing", 0, 10, 3
+            self.tab_synthesis, "Smoothing", 0, 10, 4
         )
         self.checkbox_model_smoothing = checkbox
         self.edit_manual_smoothing = line
+        self.edit_manual_smoothing.setToolTip(
+            "Manually set the smoothing for the synthesis fit."
+        )
         vbox_lhs.addLayout(hbox)
         
         hbox, label, line = _create_line_in_hbox(
             self.tab_synthesis, "Initial abund bound", 0.01, 2, 2
         )
         self.edit_initial_abundance_bound = line
+        self.edit_initial_abundance_bound.setToolTip(
+            "The initial abundance search range for the synthesis fit."
+        )
+        vbox_lhs.addLayout(hbox)
+
+        hbox, label, line = _create_line_in_hbox(
+            self.tab_synthesis, "Max fit time (s)", 1, 86400, 0,
+            validate_int=True
+        )
+        self.edit_max_fit_time = line
+        self.edit_max_fit_time.setText("30")
+        self.edit_max_fit_time.setToolTip(
+            "Maximum time alloted for each synthesis fit; batch fitting resets the limit for each line."
+        )
         vbox_lhs.addLayout(hbox)
 
         ### RHS
@@ -893,11 +918,11 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
             logger.debug(f"Cannot find species {species} in summary_dict (keys={summary_dict.keys()})")
             self.element_summary_text.setText(f"ERROR {species}")
         else:
-            N, abund, stdev, stderr, XH, XFe = summary_dict[species]
+            N, abund, stddev, stderr, XH, XFe = summary_dict[species]
             text = (
                 f"N={N} "
                 f"A({elem})={abund:5.2f} "
-                f"\u03C3({elem})={stdev:4.2f} "
+                f"\u03C3({elem})={stddev:4.2f} "
                 f"[{elem}/H]={XH:5.2f} "
                 f"[{elem}/Fe I]={XFe:5.2f}"
             )
@@ -1081,9 +1106,21 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
         self.update_fitting_options()
         self.fit_none(spectral_model)
         self.refresh_plots()
-        self.parent.statusbar.showMessage(
-            f"Fit completed for {spectral_model.wavelength:.5f} Angstroms", 5000
+        uncertainty_timed_out = (
+            isinstance(spectral_model, SpectralSynthesisModel)
+            and res is not None
+            and res[2].get("uncertainty_timed_out", False)
         )
+        if uncertainty_timed_out:
+            self.parent.statusbar.showMessage(
+                f"Fit completed for {spectral_model.wavelength:.5f} Angstroms; "
+                "uncertainty estimation exceeded the time limit.",
+                8000
+            )
+        else:
+            self.parent.statusbar.showMessage(
+                f"Fit completed for {spectral_model.wavelength:.5f} Angstroms", 5000
+            )
         
         if self.parent.session.setting("bring_to_top_after_fit", False):
             self.parent.raise_()

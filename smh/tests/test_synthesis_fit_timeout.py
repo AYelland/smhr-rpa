@@ -1,10 +1,21 @@
 import subprocess
 
+import numpy as np
 import pytest
 
 from smh.radiative_transfer.moog import utils
 from smh.spectral_models import SpectralSynthesisModel
 import smh.spectral_models.synthesis as synthesis
+
+
+def test_synthesis_curve_fit_uses_declared_parameter_bounds():
+    lower, upper = synthesis._curve_fit_bounds(
+        ["log_eps(Fe)", "vrad", "sigma_smooth"],
+        {"vrad": (-5, 5), "sigma_smooth": (-5, 5)}
+    )
+
+    np.testing.assert_array_equal(lower, [-np.inf, -5, -5])
+    np.testing.assert_array_equal(upper, [np.inf, 5, 5])
 
 
 def test_synthesis_fit_checks_deadline_before_work(monkeypatch):
@@ -17,6 +28,27 @@ def test_synthesis_fit_checks_deadline_before_work(monkeypatch):
         model.fit(max_fit_time=1)
 
     assert model.metadata["fitted_result"] is previous_result
+
+
+def test_synthesis_uncertainty_timeout_returns_unavailable_model_error():
+    def objective_function(*args):
+        raise TimeoutError("fit deadline exceeded")
+
+    model_yerr, timed_out = synthesis._estimate_synthesis_model_yerr(
+        objective_function,
+        np.array([1.0, 2.0]),
+        np.array([0.0]),
+        np.array([[1.0]]),
+        np.array([0.9, 0.8]),
+        draws=1,
+        percentiles=(16, 84),
+        remaining_time=lambda: None,
+        progress_callback=None,
+        wavelength=5000.0
+    )
+
+    assert timed_out
+    assert np.isnan(model_yerr).all()
 
 
 def test_moogsilent_kills_child_on_timeout(monkeypatch, tmp_path):
