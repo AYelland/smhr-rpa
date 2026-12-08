@@ -144,7 +144,6 @@ class TransitionsDialog(QtWidgets.QDialog):
         hbox.addWidget(self.btn_ok)
         return hbox
 
-
     def closeEvent(self, event):
         """
         Perform any requested callbacks before letting the widget close.
@@ -158,7 +157,6 @@ class TransitionsDialog(QtWidgets.QDialog):
 
         event.accept()
         return None
-
 
     def open_file(self, caption="", dir="", filter=""):
         paths, _ = QtWidgets.QFileDialog.getOpenFileName(self,

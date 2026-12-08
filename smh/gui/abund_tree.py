@@ -31,10 +31,10 @@ def summarize_abundances_species(ttab,use_weights=True):
         weights = np.ones(N)
     total_weights = np.sum(weights)
     abund = np.sum(ttab["A(X)"]*weights)/total_weights
-    stdev = np.sum(ttab["e(X)"]*weights**2)/(total_weights**2)
+    stddev = np.sum(ttab["e(X)"]*weights**2)/(total_weights**2)
     XH = np.nan
     XFe = np.nan
-    return [element,N,abund,stdev,XH,XFe]
+    return [element,N,abund,stddev,XH,XFe]
 def summarize_abundances(tab):
     tab = tab.group_by("species")
     summary = []
@@ -117,10 +117,10 @@ class AbundTreeElementSummaryItem(AbundTreeItem):
         N = len(abunds)
         total_weights = np.sum(weights)
         abund = np.sum(abunds*weights)/total_weights
-        stdev = np.sum(errs*weights**2)/(total_weights**2)
+        stddev = np.sum(errs*weights**2)/(total_weights**2)
         # TODO [X/H]
         # TODO [X/Fe]
-        self.summary = [elem,N,abund,stdev,np.nan,np.nan]
+        self.summary = [elem,N,abund,stddev,np.nan,np.nan]
         return None
 class AbundTreeMeasurementItem(AbundTreeItem):
     def __init__(self,row,sm_ix,ab_ix,parent):

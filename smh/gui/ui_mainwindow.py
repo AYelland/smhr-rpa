@@ -501,8 +501,8 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
         keys = np.sort(keys)
         print("species   N logeps  err [X/H] [X/Fe]")
         for key in keys:
-            num_models, logeps, stdev, stderr, XH, XFe = summary_dict[key]
-            print(f"{key:7.1f} {num_models:3} {logeps:6.2f} {stdev:4.2f} {XH:5.2f} {XFe:6.2f}")
+            num_models, logeps, stddev, stderr, XH, XFe = summary_dict[key]
+            print(f"{key:7.1f} {num_models:3} {logeps:6.2f} {stddev:4.2f} {XH:5.2f} {XFe:6.2f}")
 
     def export_abundance_table(self):
         if self.session is None: return

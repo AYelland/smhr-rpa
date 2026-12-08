@@ -1134,7 +1134,7 @@ class Session(BaseSession):
         # Put everything in a big try/except block so you don't accidentally overwrite current SPs
         # (Might be unnecessary)
         try:
-            # MH: stdev of all Fe lines (including Fe I and II)
+            # MH: stddev of all Fe lines (including Fe I and II)
             self.metadata["stellar_parameters"] = deepcopy(saved_stellar_params)
             abundances = self.rt.abundance_cog(self.stellar_photosphere, transitions, twd=self.twd)
             mh_error = np.nanstd(abundances)
@@ -1727,7 +1727,7 @@ class Session(BaseSession):
         Loop through all spectral_models and return a summary dict
 
         Returns:
-        summary_dict[key] = [num_models, logeps, stdev, stderr, XH, XFe]
+        summary_dict[key] = [num_models, logeps, stddev, stderr, XH, XFe]
 
         :param spectral_models:
             List of spectral models. Defaults to self.metadata["spectral_models"]
@@ -1824,14 +1824,14 @@ class Session(BaseSession):
             if use_weights:
                 weights = np.array(all_weights[key])
                 logeps = np.sum(weights*logepss)/np.sum(weights)
-                stdev = np.sqrt(np.sum(weights*(logepss-logeps)**2)/np.sum(weights))
-                stderr= stdev/np.sqrt(num_models)
+                stddev = np.sqrt(np.sum(weights*(logepss-logeps)**2)/np.sum(weights))
+                stderr= stddev/np.sqrt(num_models)
             else:
                 logeps = np.mean(logepss)
-                stdev = np.std(logepss)
-                stderr= stdev/np.sqrt(num_models)
+                stddev = np.std(logepss)
+                stderr= stddev/np.sqrt(num_models)
             XH = logeps - solar_composition(key)
-            summary_dict[key] = [num_models, logeps, stdev, stderr, XH, np.nan]
+            summary_dict[key] = [num_models, logeps, stddev, stderr, XH, np.nan]
 
         try:
             if organize_by_element:
@@ -1868,14 +1868,14 @@ class Session(BaseSession):
         raise NotImplementedError
     def _export_ascii_abundance_table(self, filepath, summary_dict):
         out = np.zeros((len(summary_dict), 7))
-        for i,(species, (N, logeps, stdev, stderr, XH, XFe)) in \
+        for i,(species, (N, logeps, stddev, stderr, XH, XFe)) in \
                 enumerate(summary_dict.items()):
-            out[i,:] = [species, N, logeps, stdev, stderr, XH, XFe]
-        names = ["species", "N", "logeps", "stdev", "stderr", "[X/H]", "[X/Fe]"]
+            out[i,:] = [species, N, logeps, stddev, stderr, XH, XFe]
+        names = ["species", "N", "logeps", "stddev", "stderr", "[X/H]", "[X/Fe]"]
         tab = astropy.table.Table(out, names=names)
         tab["N"].format = ".0f"
         tab["logeps"].format = "5.2f"
-        tab["stdev"].format = "5.2f"
+        tab["stddev"].format = "5.2f"
         tab["stderr"].format = "5.2f"
         tab["[X/H]"].format = "5.2f"
         tab["[X/Fe]"].format = "5.2f"

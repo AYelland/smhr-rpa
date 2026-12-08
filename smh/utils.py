@@ -921,8 +921,8 @@ def process_session_uncertainties_abundancesummary(tab, rhomat):
         elem = species_to_element(species)
         N = len(ttab)
         logeps = np.mean(ttab["logeps"])
-        stdev = np.std(ttab["logeps"])
-        stderr = stdev/np.sqrt(N)
+        stddev = np.std(ttab["logeps"])
+        stderr = stddev/np.sqrt(N)
         
         w = ttab["weight"]
         finite = np.isfinite(w)
@@ -930,7 +930,7 @@ def process_session_uncertainties_abundancesummary(tab, rhomat):
             print(f"WARNING: species {species:.1f} N={N} != finite weights {finite.sum()}")
         x = ttab["logeps"]
         logeps_w = np.sum(w*x)/np.sum(w)
-        stdev_w = np.sqrt(np.sum(w*(x-logeps_w)**2)/np.sum(w))
+        stddev_w = np.sqrt(np.sum(w*(x-logeps_w)**2)/np.sum(w))
         stderr_w = np.sqrt(1/np.sum(w))
         
         sperrs = []
@@ -953,8 +953,8 @@ def process_session_uncertainties_abundancesummary(tab, rhomat):
         s_X = ttab["e_sys"][0]
         assert np.allclose(ttab["e_sys"], s_X), s_X
         input_data = [species, elem, N,
-                      logeps, stdev, stderr,
-                      logeps_w, stdev_w, stderr_w,
+                      logeps, stddev, stderr,
+                      logeps_w, stddev_w, stderr_w,
                       sperrs[0], sperrs[1], sperrs[2], sperrs[3], sperrtot,
                       sperrs_w[0], sperrs_w[1], sperrs_w[2], sperrs_w[3], sperrtot_w,
                       XH, e_XH, s_X
@@ -1009,8 +1009,8 @@ def process_session_uncertainties_abundancesummary_totweight(tab, rhomat):
         elem = species_to_element(species)
         N = len(ttab)
         logeps = np.mean(ttab["logeps"])
-        stdev = np.std(ttab["logeps"])
-        stderr = stdev/np.sqrt(N)
+        stddev = np.std(ttab["logeps"])
+        stderr = stddev/np.sqrt(N)
         
         ## NOTE: PART 1 OF 3 THAT IS CHANGING
         #w = ttab["weight"]
@@ -1021,7 +1021,7 @@ def process_session_uncertainties_abundancesummary_totweight(tab, rhomat):
             print(f"WARNING: species {species:.1f} N={N} != finite weights {finite.sum()}")
         x = ttab["logeps"]
         logeps_w = np.sum(w*x)/np.sum(w)
-        stdev_w = np.sqrt(np.sum(w*(x-logeps_w)**2)/np.sum(w))
+        stddev_w = np.sqrt(np.sum(w*(x-logeps_w)**2)/np.sum(w))
         stderr_w = np.sqrt(1/np.sum(w))
         
         sperrs = []
@@ -1045,8 +1045,8 @@ def process_session_uncertainties_abundancesummary_totweight(tab, rhomat):
         s_X = ttab["e_sys"][0]
         assert np.allclose(ttab["e_sys"], s_X), s_X
         input_data = [species, elem, N,
-                      logeps, stdev, stderr,
-                      logeps_w, stdev_w, stderr_w,
+                      logeps, stddev, stderr,
+                      logeps_w, stddev_w, stderr_w,
                       sperrs[0], sperrs[1], sperrs[2], sperrs[3], sperrtot,
                       sperrs_w[0], sperrs_w[1], sperrs_w[2], sperrs_w[3], sperrtot_w,
                       XH, e_XH, s_X
@@ -1370,8 +1370,8 @@ def process_session_uncertainties_abundancesummary_oldweight(tab, rhomat=None):
         elem = species_to_element(species)
         N = len(ttab)
         logeps = np.mean(ttab["logeps"])
-        stdev = np.std(ttab["logeps"])
-        stderr = stdev/np.sqrt(N)
+        stddev = np.std(ttab["logeps"])
+        stderr = stddev/np.sqrt(N)
         
         w = ttab["weight"]
         finite = np.isfinite(w)
@@ -1379,7 +1379,7 @@ def process_session_uncertainties_abundancesummary_oldweight(tab, rhomat=None):
             print(f"WARNING: species {species:.1f} N={N} != finite weights {finite.sum()}")
         x = ttab["logeps"]
         logeps_w = np.sum(w*x)/np.sum(w)
-        stdev_w = np.sqrt(np.sum(w*(x-logeps_w)**2)/np.sum(w))
+        stddev_w = np.sqrt(np.sum(w*(x-logeps_w)**2)/np.sum(w))
         stderr_w = np.sqrt(1/np.sum(w))
         
         sperrs = []
@@ -1403,8 +1403,8 @@ def process_session_uncertainties_abundancesummary_oldweight(tab, rhomat=None):
         s_X = ttab["e_sys"][0]
         assert np.allclose(ttab["e_sys"], s_X), s_X
         input_data = [species, elem, N,
-                      logeps, stdev, stderr,
-                      logeps_w, stdev_w, stderr_w,
+                      logeps, stddev, stderr,
+                      logeps_w, stddev_w, stderr_w,
                       sperrs[0], sperrs[1], sperrs[2], sperrs[3], sperrtot,
                       sperrs_w[0], sperrs_w[1], sperrs_w[2], sperrs_w[3], sperrtot_w,
                       XH, e_XH, s_X

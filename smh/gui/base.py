@@ -2016,7 +2016,7 @@ class MeasurementSummaryTableModel(QtCore.QAbstractTableModel):
         row = index.row()
         species = self.all_species[row]
         vals = self.summary[species]
-        num_models, logeps, stdev, stderr, XH, XFe = vals
+        num_models, logeps, stddev, stderr, XH, XFe = vals
         
         col = index.column()
         if col == 0:
@@ -2028,7 +2028,7 @@ class MeasurementSummaryTableModel(QtCore.QAbstractTableModel):
         elif col == 3:
             return f"{logeps:.2f}"
         elif col == 4:
-            return f"{stdev:.2f}"
+            return f"{stddev:.2f}"
         elif col == 5:
             return f"{XH:.2f}"
         elif col == 6:
