@@ -1772,21 +1772,59 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
             logger.info("Must select a synthesis spectral model to export")
             return
         extra_abundances = self.synth_abund_table_model.get_extra_abundances()
+        try:
+            fitted_result = spectral_model.metadata["fitted_result"]
+        except KeyError:
+            fitted_result = None
+
+        base_abundances = None
+        if fitted_result is not None:
+            base_abundances = deepcopy(spectral_model.metadata["rt_abundances"])
+            for elem, abundance in zip(
+                spectral_model.elements, fitted_result[-1]["abundances"]
+            ):
+                base_abundances[elem] = abundance
+
+        synthesis_suffix = (
+            f"{base_abundances[spectral_model.elements[0]]:.2f}"
+            if base_abundances is not None
+            else None
+        )
         export_names = [
-            ("Synthesis", self.parent._default_filename("synthesis.txt")),
+            ("Synthesis", self.parent._default_filename(f"synthesis_{synthesis_suffix}.txt")),
             ("Data", self.parent._default_filename("synthesis_data.txt")),
             ("Parameters", self.parent._default_filename("synthesis_parameters.txt")),
             ("Line list", self.parent._default_filename("synthesis_linelist.txt")),
+            ("Zero-abundance synthesis", self.parent._default_filename("synthesis_0.00.txt")),
         ]
-        if extra_abundances is not None:
-            export_names.extend(
-                (
-                    f"Delta synthesis {i}",
-                    self.parent._default_filename(f"synthesis{i}.txt")
-                )
-                for i, abundances in enumerate(extra_abundances, 1)
+        delta_scenarios = (
+            [
+                (i, abundances)
+                for i, abundances in enumerate(extra_abundances or (), 1)
                 if abundances
-            )
+            ]
+            if base_abundances is not None
+            else []
+        )
+        if base_abundances is not None and extra_abundances is not None:
+            used_filenames = {
+                os.path.basename(filename) for _, filename in export_names
+            }
+            for i, abundances in delta_scenarios:
+                elem, abundance_delta = sorted(abundances.items())[0]
+                abundance = base_abundances[elem]
+                if np.isnan(abundance):
+                    abundance = -9.0
+                else:
+                    abundance += abundance_delta
+                suffix = f"{abundance:.2f}"
+                filename = f"synthesis_{suffix}.txt"
+                if filename in used_filenames:
+                    filename = f"synthesis_{suffix}_delta{i}.txt"
+                used_filenames.add(filename)
+                export_names.append(
+                    (f"Delta synthesis {suffix}", self.parent._default_filename(filename))
+                )
 
         default_directory = os.path.dirname(
             self.parent._default_filename("synthesis.txt")
@@ -1850,24 +1888,24 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
             return
 
         synth_path, data_path, param_path, linelist_path = paths[:4]
+        zero_abundance_path = paths[4]
         delta_paths = []
-        for (i, abundances), delta_path in zip(
-            enumerate(extra_abundances or (), 1), paths[4:]
-        ):
-            if abundances:
-                delta_paths.append((i, delta_path, abundances))
+        for (i, abundances), delta_path in zip(delta_scenarios, paths[5:]):
+            delta_paths.append((i, delta_path, abundances))
 
         ## Export
         spectral_model.export_fit(synth_path, data_path, param_path)
         spectral_model.export_line_list(linelist_path)
-        try:
-            fitted_result = spectral_model.metadata["fitted_result"]
-        except KeyError:
-            logger.info("Please run a fit before exporting delta syntheses")
+        if base_abundances is None:
+            logger.info(
+                "Please run a fit/synthesis before exporting zero-abundance or delta-abundance(s)."
+            )
         else:
-            base_abundances = deepcopy(spectral_model.metadata["rt_abundances"])
-            for elem, abundance in zip(spectral_model.elements, fitted_result[-1]["abundances"]):
-                base_abundances[elem] = abundance
+            zero_abundances = deepcopy(base_abundances)
+            for elem in spectral_model.elements:
+                zero_abundances[elem] = -50.0
+            x, y = spectral_model.get_synth(zero_abundances)
+            Spectrum1D(x, y, np.ones(len(x))).write(zero_abundance_path)
             for i, delta_path, abundances in delta_paths:
                 delta_abundances = deepcopy(base_abundances)
                 for elem, abunddiff in abundances.items():
@@ -1875,7 +1913,9 @@ class ChemicalAbundancesTab(QtWidgets.QWidget):
                 x, y = spectral_model.get_synth(delta_abundances)
                 Spectrum1D(x, y, np.ones(len(x))).write(delta_path)
         exported_paths = [synth_path, data_path, param_path, linelist_path]
-        exported_paths.extend(path for _, path, _ in delta_paths)
+        if base_abundances is not None:
+            exported_paths.append(zero_abundance_path)
+            exported_paths.extend(path for _, path, _ in delta_paths)
         logger.info(f"Exported to {', '.join(exported_paths)}")
         return
     
